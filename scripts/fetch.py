@@ -1,0 +1,71 @@
+"""공공데이터포털 API에서 가공식품 영양성분 전체를 받아 data/foods.json으로 저장
+
+실행: DATA_GO_KR_KEY=인증키 python scripts/fetch.py
+- 실패하면 기존 data/foods.json을 그대로 두고 끝나요 (사이트는 기존 데이터로 계속 만들어짐).
+- 첫 응답 1건을 data/api_sample.json에 저장해요. 항목 이름이 바뀌면 여기서 확인하고 FIELDS를 고치면 돼요.
+"""
+import json, os, sys, time, urllib.parse, urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "data", "foods.json")
+ENDPOINT = os.environ.get("API_URL", "https://api.data.go.kr/openapi/tn_pubr_public_nutri_process_info_api")
+KEY = os.environ.get("DATA_GO_KR_KEY", "")
+ROWS = 1000
+
+# 엑셀 칸 이름 : API 항목 이름 후보 (앞에서부터 먼저 찾은 것을 사용)
+FIELDS = {
+    "식품코드": ["foodCd"], "식품명": ["foodNm"], "대표식품명": ["rprsntvFoodNm", "foodLv3Nm"],
+    "식품대분류명": ["foodLclasNm", "foodLv2Nm"], "영양성분함량기준량": ["nutConSrtrQua"],
+    "에너지(kcal)": ["enerc"], "단백질(g)": ["prot"], "지방(g)": ["fatce"], "탄수화물(g)": ["chocdf"],
+    "당류(g)": ["sugar"], "나트륨(mg)": ["nat"], "식품중량": ["foodSize"], "제조사명": ["mfrNm"],
+    "데이터기준일자": ["crtrYmd", "referenceDate"],
+}
+
+def get(page):
+    q = urllib.parse.urlencode({"serviceKey": KEY, "pageNo": page, "numOfRows": ROWS, "type": "json"}, safe="%")
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(f"{ENDPOINT}?{q}", timeout=60) as r:
+                return json.load(r)
+        except Exception as e:
+            print(f"page {page} 실패 ({e}), 재시도", file=sys.stderr)
+            time.sleep(5 * (attempt + 1))
+    raise RuntimeError(f"page {page} 계속 실패")
+
+def pick(item, names):
+    for n in names:
+        if n in item and item[n] not in (None, ""):
+            return item[n]
+    return ""
+
+def main():
+    if not KEY:
+        print("DATA_GO_KR_KEY 없음: 기존 데이터를 그대로 씁니다."); return
+    first = get(1)
+    body = first.get("response", {}).get("body", {})
+    total = int(body.get("totalCount", 0))
+    items = body.get("items", [])
+    if isinstance(items, dict): items = items.get("item", [])
+    if not items:
+        print("응답에 데이터가 없어요:", json.dumps(first, ensure_ascii=False)[:500]); return
+    json.dump(items[0], open(os.path.join(ROOT, "data", "api_sample.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    missing = [k for k, v in FIELDS.items() if not any(n in items[0] for n in v)]
+    if missing:
+        print("API 항목 이름이 예상과 달라요. data/api_sample.json을 보고 FIELDS를 고쳐 주세요. 못 찾은 칸:", missing)
+        print("받은 항목 이름:", list(items[0].keys())); return
+    rows, page = [], 1
+    while True:
+        rows += [{k: pick(it, v) for k, v in FIELDS.items()} for it in items]
+        if page * ROWS >= total: break
+        page += 1
+        b = get(page).get("response", {}).get("body", {})
+        items = b.get("items", [])
+        if isinstance(items, dict): items = items.get("item", [])
+        if not items: break
+    if len(rows) < 1000:
+        print(f"받은 데이터가 너무 적어요({len(rows)}건). 기존 데이터를 유지해요."); return
+    json.dump(rows, open(OUT, "w", encoding="utf-8"), ensure_ascii=False)
+    print(f"완료: {len(rows)}건 / 전체 {total}건")
+
+if __name__ == "__main__":
+    main()
