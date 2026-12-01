@@ -14,12 +14,15 @@ ROWS = 1000
 
 # 엑셀 칸 이름 : API 항목 이름 후보 (앞에서부터 먼저 찾은 것을 사용)
 FIELDS = {
-    "식품코드": ["foodCd"], "식품명": ["foodNm"], "대표식품명": ["rprsntvFoodNm", "foodLv3Nm"],
-    "식품대분류명": ["foodLclasNm", "foodLv2Nm"], "영양성분함량기준량": ["nutConSrtrQua"],
-    "에너지(kcal)": ["enerc"], "단백질(g)": ["prot"], "지방(g)": ["fatce"], "탄수화물(g)": ["chocdf"],
-    "당류(g)": ["sugar"], "나트륨(mg)": ["nat"], "식품중량": ["foodSize"], "제조사명": ["mfrNm"],
+    "식품코드": ["foodCd"], "식품명": ["foodNm"], "대표식품명": ["foodLv4Nm", "rprsntvFoodNm"],
+    "식품대분류명": ["foodLv3Nm", "foodLclasNm"], "영양성분함량기준량": ["nutConSrtrQua"],
+    "에너지(kcal)": ["enerc"], "단백질(g)": ["prot", "protein"], "지방(g)": ["fatce", "fat"],
+    "탄수화물(g)": ["chocdf", "chocdfQua"], "당류(g)": ["sugar", "sugarQua"], "나트륨(mg)": ["nat", "na"],
+    "식품중량": ["foodSize", "foodWt"], "제조사명": ["mfrNm", "mnfctrNm", "makerNm"],
     "데이터기준일자": ["crtrYmd", "referenceDate"],
 }
+# 이 칸들이 없으면 사이트를 만들 수 없음 (나머지는 없어도 진행)
+REQUIRED = ["식품명", "대표식품명", "식품대분류명", "영양성분함량기준량", "에너지(kcal)", "단백질(g)"]
 
 def get(page):
     q = urllib.parse.urlencode({"serviceKey": KEY, "pageNo": page, "numOfRows": ROWS, "type": "json"}, safe="%")
@@ -42,23 +45,25 @@ def main():
     if not KEY:
         print("DATA_GO_KR_KEY 없음: 기존 데이터를 그대로 씁니다."); return
     first = get(1)
-    body = first.get("response", {}).get("body", {})
+    body = (first.get("response") or first).get("body", {})
     total = int(body.get("totalCount", 0))
     items = body.get("items", [])
     if isinstance(items, dict): items = items.get("item", [])
     if not items:
         print("응답에 데이터가 없어요:", json.dumps(first, ensure_ascii=False)[:500]); return
     json.dump(items[0], open(os.path.join(ROOT, "data", "api_sample.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print("받은 항목 이름:", list(items[0].keys()))
     missing = [k for k, v in FIELDS.items() if not any(n in items[0] for n in v)]
-    if missing:
-        print("API 항목 이름이 예상과 달라요. data/api_sample.json을 보고 FIELDS를 고쳐 주세요. 못 찾은 칸:", missing)
-        print("받은 항목 이름:", list(items[0].keys())); return
+    if missing: print("못 찾은 칸 (data/api_sample.json 보고 FIELDS 수정):", missing)
+    if any(k in missing for k in REQUIRED):
+        print("꼭 필요한 칸이 없어서 기존 데이터를 유지해요."); return
     rows, page = [], 1
     while True:
         rows += [{k: pick(it, v) for k, v in FIELDS.items()} for it in items]
         if page * ROWS >= total: break
         page += 1
-        b = get(page).get("response", {}).get("body", {})
+        nxt = get(page)
+        b = (nxt.get("response") or nxt).get("body", {})
         items = b.get("items", [])
         if isinstance(items, dict): items = items.get("item", [])
         if not items: break
