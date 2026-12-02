@@ -176,6 +176,12 @@ def shell(title, desc, path, body, script="", current=None):
 밥 한 공기는 약 {RICE}kcal로 어림한 비교값이에요. 실제 포장 표시와 다를 수 있으니 구매 전 제품 정보를 확인하세요. 일반 정보이며 의학적 조언이 아니에요. · <a href="/about/">사이트 소개·오류 신고</a></div></footer>
 {script}</body></html>"""
 
+def side_nav(current):
+    out = '<aside class="side" aria-label="카테고리">'
+    for cn, cl in CORNERS.items():
+        out += f'<p class="sl">{E(cl)}</p>' + "".join(f'<a href="/{c[0]}/"{" aria-current=page" if c[0] == current else ""}>{E(c[2])}</a>' for c in CATS if c[1] == cn)
+    return out + "</aside>"
+
 def cat_page(cat, items, all_cats):
     cid, corner, label, title, desc, dsort = cat[:6]
     mode = MODE[corner]
@@ -187,13 +193,13 @@ def cat_page(cat, items, all_cats):
     ask = f"{label}, 한 봉지 다 먹으면?" if corner == "snack" else f"{label}, 숫자로 고르기"
     body = f"""<section class="hero sm"><div class="in"><p class="crumb">{E(CORNERS[corner])}</p><h1>{E(title)}</h1><p class="ask">{E(ask)}</p>
 <p class="lead">{E(desc)} 제품 {len(items):,}개 중 포장 무게가 있는 {nbag:,}개는 한 봉지 기준으로도 볼 수 있어요.{(" " + E(note)) if note else ""}</p></div></section>
-<div class="in"><div class="tool">
+<div class="in wrap">{side_nav(cid)}<div class="content"><div class="tool">
 <div class="seg" role="group" aria-label="기준"><button type="button" data-m="bag" aria-pressed="{str(mode == 'bag').lower()}">한 봉지 기준</button><button type="button" data-m="g100" aria-pressed="{str(mode == 'g100').lower()}">{E(base_u)} 기준</button></div>
 <select id="sort" aria-label="정렬">{opts}</select><input type="search" id="q" placeholder="제품명, 제조사 검색" aria-label="제품명 또는 제조사 검색"></div>
 <div class="meta"><span id="cnt">{len(first):,}개 · 상위 {min(30, len(first))}개 표시</span><span class="lg"><span style="--k:var(--c)">탄수화물</span><span style="--k:var(--p)">단백질</span><span style="--k:var(--f)">지방</span></span></div>
 <div id="list" class="list">{"".join(card(i + 1, x, dsort, mode) for i, x in enumerate(first[:30]))}</div>
 <button class="more" id="more"{" hidden" if len(first) <= 30 else ""}>더 보기</button>
-<p class="note">막대는 열량 중 탄수화물·단백질·지방의 비율이에요(1g당 4·4·9kcal).{" '가벼운 버전'은 이름에 저당·제로·곤약 등이 들어간 제품이에요. 맛 평가는 아니에요." if corner == "snack" else ""}</p></div>"""
+<p class="note">막대는 열량 중 탄수화물·단백질·지방의 비율이에요(1g당 4·4·9kcal).{" '가벼운 버전'은 이름에 저당·제로·곤약 등이 들어간 제품이에요. 맛 평가는 아니에요." if corner == "snack" else ""}</p></div></div>"""
     script = f'<script>window.CAT={json.dumps({"id": cid, "u": base_u, "sort": dsort, "mode": mode, "rice": RICE, "minw": MINW}, ensure_ascii=False)}</script><script src="/app.js" defer></script>'
     return shell(f"{title} | {SITE_NAME}", desc, f"/{cid}/", body, script, current=cid)
 

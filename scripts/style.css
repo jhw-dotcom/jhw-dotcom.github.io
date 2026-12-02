@@ -11,7 +11,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 a{color:inherit}
-.in{max-width:960px;margin:0 auto;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.in{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
 h1,h2,.logo span,.big b,.rk,.card b{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;letter-spacing:-.5px}
 .disc{background:var(--ink);color:var(--bg);font-size:13px;text-align:center;padding:6px 12px}
 /* 머리 */
@@ -92,3 +92,19 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
  .seg{width:100%}.seg button{flex:1}
  select{flex:1 1 140px}
 }
+
+/* ===== PC 넓은 화면 (1000px 이상): 왼쪽 메뉴 + 넓은 본문 ===== */
+.side{display:none}
+@media(min-width:1000px){
+ .wrap{display:grid;grid-template-columns:210px minmax(0,1fr);gap:32px;align-items:start}
+ .chips{display:none}
+ .side{display:flex;flex-direction:column;gap:2px;position:sticky;top:76px;padding-top:18px}
+ .side .sl{font-size:12px;font-weight:700;color:var(--sub);margin:14px 10px 4px}.side .sl:first-child{margin-top:0}
+ .side a{text-decoration:none;font-weight:500;padding:9px 12px;border-radius:10px}
+ .side a:hover{background:var(--card)}
+ .side a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
+ .list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .it{padding:18px}
+ .cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:1500px){.in{max-width:1360px}}
