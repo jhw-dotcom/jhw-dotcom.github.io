@@ -5,7 +5,7 @@
   BASE_URL  사이트 주소 (예: https://gabyeopge.com). sitemap.xml에 쓰임
   COUPANG   "1"이면 쿠팡 파트너스 대가성 문구를 페이지 맨 위에 표시
 """
-import json, os, re, html, shutil, datetime
+import gzip, json, os, re, html, shutil, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data", "foods.json")
@@ -84,7 +84,8 @@ def plausible(x, name):
     return True
 
 def load():
-    rows = json.load(open(DATA, encoding="utf-8"))
+    gz = DATA + ".gz"
+    rows = json.load(gzip.open(gz, "rt", encoding="utf-8")) if os.path.exists(gz) else json.load(open(DATA, encoding="utf-8"))
     for r in rows:
         for c in ("식품명", "대표식품명", "식품대분류명", "영양성분함량기준량", "제조사명"):
             r[c] = str(r.get(c, "") or "").strip()
