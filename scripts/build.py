@@ -2,7 +2,7 @@
 
 실행: python scripts/build.py
 환경변수:
-  BASE_URL  사이트 주소 (예: https://gabyeopge.com). sitemap.xml에 쓰임
+  BASE_URL  사이트 주소 (예: https://jhw-dotcom.github.io). sitemap.xml에 쓰임
   COUPANG   "1"이면 쿠팡 파트너스 대가성 문구를 페이지 맨 위에 표시
 """
 import gzip, json, os, re, html, shutil, datetime
@@ -12,7 +12,7 @@ DATA = os.path.join(ROOT, "data", "foods.json")
 OUT = os.path.join(ROOT, "site")
 BASE_URL = os.environ.get("BASE_URL", "").rstrip("/")
 COUPANG = os.environ.get("COUPANG") == "1"
-SITE_NAME = "가볍게 고르기"
+SITE_NAME = "한 봉지 다 먹으면?"
 
 NUM = {"kcal": "에너지(kcal)", "p": "단백질(g)", "fat": "지방(g)", "carb": "탄수화물(g)", "sugar": "당류(g)", "na": "나트륨(mg)"}
 LIGHT = re.compile(r"저당|제로|ZERO|곤약|프로틴|단백질|라이트|LIGHT|무설탕|저칼로리|슈가프리|키토|두부면", re.I)
@@ -118,69 +118,118 @@ E = html.escape
 def f1(v): return "-" if v is None else f"{v:,.1f}".rstrip("0").rstrip(".")
 
 CSS = open(os.path.join(ROOT, "scripts", "style.css"), encoding="utf-8").read()
+RICE = 300   # 밥 한 공기 약 300kcal (비교용 어림값)
+MINW = 20    # 한 봉지 순위에서는 20g(ml) 미만 시식용·낱개 포장은 빼기
 
-def shell(title, desc, path, body, script=""):
-    canon = f'<link rel="canonical" href="{BASE_URL}{path}">' if BASE_URL else ""
-    ad = '<div class="disc">이 사이트의 일부 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>' if COUPANG else ""
-    nav = "".join(f'<a href="/#{c}">{E(l)}</a>' for c, l in CORNERS.items())
-    return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{E(title)}</title><meta name="description" content="{E(desc)}">{canon}<style>{CSS}</style></head><body>
-{ad}<header class="bar"><div class="in top"><a class="logo" href="/">가볍게<b>고르기</b></a><nav class="cn">{nav}</nav></div></header>
-<main class="in">{body}</main>
-<footer class="in foot">출처: 식품의약품안전처, 「전국통합식품영양성분정보(가공식품) 표준데이터」, <a href="https://www.data.go.kr/data/15100066/standard.do">공공데이터포털</a> (저작자표시 CC BY). 원본 데이터를 걸러내고 정렬해서 보여줘요. 데이터 기준일 {E(DATE)}.<br>
-실제 포장 표시와 다를 수 있으니 구매 전 제품 정보를 확인하세요. 일반 정보이며 의학적 조언이 아니에요. · <a href="/about/">사이트 소개·오류 신고</a></footer>
-{script}</body></html>"""
+# 기본 보기: 간식 코너는 "한 봉지 기준", 다이어트 코너는 "100g 기준"
+MODE = {"snack": "bag", "diet": "g100"}
+SORTS = [("kcal", "칼로리 낮은 순"), ("p", "단백질 많은 순"), ("p100", "칼로리 대비 단백질 높은 순"),
+         ("carb", "탄수화물 적은 순"), ("fat", "지방 적은 순"), ("sugar", "당류 적은 순"), ("na", "나트륨 적은 순")]
 
-SORTS = [("p","단백질 많은 순"),("p100","칼로리 대비 단백질 높은 순"),("kcal","칼로리 낮은 순"),("carb","탄수화물 적은 순"),("fat","지방 적은 순"),("sugar","당류 적은 순"),("na","나트륨 적은 순")]
+BAG_SVG = """<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M7 6 L33 6 L36 42 L4 42 Z" fill="var(--hot)"/><path d="M7 6 l2.6 -3 2.6 3 2.6 -3 2.6 3 2.6 -3 2.6 3 2.6 -3 2.6 3 2.6 -3 2.6 3" fill="none" stroke="var(--hot)" stroke-width="2.4" stroke-linejoin="round"/><path d="M4 42 l2.6 3 2.6 -3 2.6 3 2.6 -3 2.6 3 2.6 -3 2.6 3 2.6 -3 2.6 3 2.6 -3 2.6 3 2.6 -3" fill="none" stroke="var(--hot)" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="20" cy="24" rx="9" ry="7" fill="var(--sun)"/><text x="20" y="28" text-anchor="middle" font-size="11" font-weight="900" fill="var(--hot)">?</text></svg>"""
 
-def row(i, x, col, base_u):
+def val(x, k, mode):
+    v = x.get(k)
+    if v is None: return None
+    return v * x["w"] / 100 if mode == "bag" and k != "p100" else v
+
+def sort_items(items, s, mode):
+    pool = [x for x in items if x.get("w", 0) >= MINW] if mode == "bag" else list(items)
+    if s in ("p", "p100"): return sorted(pool, key=lambda x: -val(x, s, mode))
+    return sorted(pool, key=lambda x: (val(x, s, mode) is None, val(x, s, mode) or 0))
+
+def card(i, x, s, mode):
     c, p, f = (x["carb"] or 0) * 4, x["p"] * 4, (x["fat"] or 0) * 9
     t = c + p + f or 1
     pc = lambda v: f"{v / t * 100:.1f}"
     unit = x["u"].replace("100", "")
-    whole = f'<div class="whole">포장 그대로({f1(x["w"])}{unit}) 다 먹으면 <b>{f1(x["kcal"] * x["w"] / 100)}kcal</b></div>' if x.get("w") else ""
+    bag = ""
+    if x.get("w"):
+        kw = x["kcal"] * x["w"] / 100
+        bag = f'<p class="bag">한 봉지({f1(x["w"])}{unit}) 다 먹으면 <b>{f1(kw)}kcal</b><span>밥 {kw / RICE:.1f}공기</span></p>'
+    basis = f'한 봉지({f1(x["w"])}{unit})' if mode == "bag" else x["u"]
+    lab = {"kcal": "kcal", "p": "단백질 g", "p100": "100kcal당 단백질 g", "carb": "탄수화물 g", "fat": "지방 g", "sugar": "당류 g", "na": "나트륨 mg"}[s]
+    st = " · ".join(f"{l} {f1(val(x, k, mode))}{u}" for k, l, u in (("kcal", "열량", "kcal"), ("carb", "탄수", "g"), ("p", "단백질", "g"), ("fat", "지방", "g"), ("sugar", "당류", "g"), ("na", "나트륨", "mg")))
     badge = '<span class="badge">가벼운 버전</span>' if x.get("light") else ""
-    ub = f' · {E(x["u"])} 기준' if x["u"] != base_u else ""
-    cell = lambda k, u, l: f'<div class="n{" on" if k == col else ""}"><small>{l}</small>{f1(x[k])}{u}</div>'
-    return (f'<div class="it"><div class="rk">{i}</div><div class="pd"><div class="nm">{E(x["name"])}{badge}</div><div class="mk">{E(x["maker"])}{ub}</div>{whole}'
-            f'<div class="mac" role="img" aria-label="열량 구성 탄수화물 {round(c/t*100)}%, 단백질 {round(p/t*100)}%, 지방 {round(f/t*100)}%"><i style="width:{pc(c)}%;background:var(--c)"></i><i style="width:{pc(p)}%;background:var(--p)"></i><i style="width:{pc(f)}%;background:var(--f)"></i></div></div>'
-            f'{cell("kcal","","열량 kcal")}{cell("carb","g","탄수화물")}{cell("p","g","단백질")}{cell("fat","g","지방")}</div>')
+    return (f'<article class="it{" top" if i <= 3 else ""}"><div class="rk">{i}</div><div class="bd">'
+            f'<h3 class="nm">{E(x["name"])}{badge}</h3><p class="mk">{E(x["maker"])}</p>{bag}'
+            f'<div class="mac" role="img" aria-label="열량 구성 탄수화물 {round(c/t*100)}%, 단백질 {round(p/t*100)}%, 지방 {round(f/t*100)}%"><i style="width:{pc(c)}%;background:var(--c)"></i><i style="width:{pc(p)}%;background:var(--p)"></i><i style="width:{pc(f)}%;background:var(--f)"></i></div>'
+            f'<p class="st">{E(basis)} 기준 · {st}</p></div>'
+            f'<div class="big"><b>{f1(val(x, s, mode))}</b><small>{lab}</small></div></article>')
 
-def sort_items(items, s):
-    if s in ("p", "p100"): return sorted(items, key=lambda x: -x[s])
-    return sorted(items, key=lambda x: (x[s] is None, x[s] if x[s] is not None else 0))
+def shell(title, desc, path, body, script="", current=None):
+    canon = f'<link rel="canonical" href="{BASE_URL}{path}">' if BASE_URL else ""
+    og = f'<meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:type" content="website">'
+    ad = '<div class="disc">이 사이트의 일부 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>' if COUPANG else ""
+    chips = ""
+    for cn, cl in CORNERS.items():
+        chips += f'<span class="cl">{E(cl)}</span>' + "".join(f'<a href="/{c[0]}/"{" aria-current=page" if c[0] == current else ""}>{E(c[2])}</a>' for c in CATS if c[1] == cn)
+    return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{E(title)}</title><meta name="description" content="{E(desc)}">{canon}{og}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>{CSS}</style></head><body>
+{ad}<header class="bar"><div class="in hdr"><a class="logo" href="/">{BAG_SVG}<span>한 봉지 다 먹으면?</span></a><a class="ab" href="/about/">소개</a></div>
+<nav class="chips in" aria-label="카테고리">{chips}</nav></header>
+<main>{body}</main>
+<footer class="foot"><div class="in">출처: 식품의약품안전처, 「전국통합식품영양성분정보(가공식품) 표준데이터」, <a href="https://www.data.go.kr/data/15100066/standard.do">공공데이터포털</a> (저작자표시 CC BY). 원본 데이터를 걸러내고 정렬해서 보여줘요. 데이터 기준일 {E(DATE)}.<br>
+밥 한 공기는 약 {RICE}kcal로 어림한 비교값이에요. 실제 포장 표시와 다를 수 있으니 구매 전 제품 정보를 확인하세요. 일반 정보이며 의학적 조언이 아니에요. · <a href="/about/">사이트 소개·오류 신고</a></div></footer>
+{script}</body></html>"""
 
 def cat_page(cat, items, all_cats):
     cid, corner, label, title, desc, dsort = cat[:6]
+    mode = MODE[corner]
     base_u = max(set(x["u"] for x in items), key=[x["u"] for x in items].count)
-    tabs = "".join(f'<a href="/{c[0]}/"{" aria-current=page" if c[0]==cid else ""}>{E(c[2])}</a>' for c in all_cats if c[1] == corner)
-    col = {"p": "p", "p100": "p", "kcal": "kcal", "carb": "carb", "fat": "fat"}.get(dsort)
-    first = sort_items(items, dsort)[:30]
-    opts = "".join(f'<option value="{k}"{" selected" if k==dsort else ""}>{l}</option>' for k, l in SORTS)
-    note = f' · {NOTES[cid]}' if cid in NOTES else ""
-    body = f"""<div class="crumb">{E(CORNERS[corner])}</div><h1>{E(title)}</h1><p class="lead">{E(desc)} 제품 {len(items)}개, {E(base_u)}당 기준.{E(note)}</p>
-<nav class="tabs">{tabs}</nav>
-<div class="tool"><select id="sort" aria-label="정렬">{opts}</select><input type="search" id="q" placeholder="제품명, 제조사 검색" aria-label="제품명 또는 제조사 검색"></div>
-<div class="meta"><span id="cnt">상위 {len(first)}개 표시</span><span class="lg"><span style="--k:var(--c)">탄수화물</span><span style="--k:var(--p)">단백질</span><span style="--k:var(--f)">지방</span></span></div>
-<div class="list"><div class="hd"><span>#</span><span>제품 · 칼로리 구성</span><span>열량</span><span>탄수화물</span><span>단백질</span><span>지방</span></div><div id="list">{"".join(row(i+1, x, col, base_u) for i, x in enumerate(first))}</div></div>
-<button class="more" id="more"{" hidden" if len(items)<=30 else ""}>더 보기</button>
-<p class="note">막대는 열량 중 탄수화물·단백질·지방이 차지하는 비율이에요(1g당 4·4·9kcal로 계산).{" '가벼운 버전'은 이름에 저당·제로·곤약 등이 들어간 제품이에요. 맛 평가는 아니에요." if corner=="snack" else ""}</p>"""
-    script = f'<script>window.CAT={json.dumps({"id": cid, "u": base_u, "sort": dsort}, ensure_ascii=False)}</script><script src="/app.js" defer></script>'
-    return shell(f"{title} | {SITE_NAME}", desc, f"/{cid}/", body, script)
+    first = sort_items(items, dsort, mode)
+    opts = "".join(f'<option value="{k}"{" selected" if k == dsort else ""}>{l}</option>' for k, l in SORTS)
+    note = NOTES.get(cid, "")
+    nbag = sum(1 for x in items if x.get("w", 0) >= MINW)
+    ask = f"{label}, 한 봉지 다 먹으면?" if corner == "snack" else f"{label}, 숫자로 고르기"
+    body = f"""<section class="hero sm"><div class="in"><p class="crumb">{E(CORNERS[corner])}</p><h1>{E(title)}</h1><p class="ask">{E(ask)}</p>
+<p class="lead">{E(desc)} 제품 {len(items):,}개 중 포장 무게가 있는 {nbag:,}개는 한 봉지 기준으로도 볼 수 있어요.{(" " + E(note)) if note else ""}</p></div></section>
+<div class="in"><div class="tool">
+<div class="seg" role="group" aria-label="기준"><button type="button" data-m="bag" aria-pressed="{str(mode == 'bag').lower()}">한 봉지 기준</button><button type="button" data-m="g100" aria-pressed="{str(mode == 'g100').lower()}">{E(base_u)} 기준</button></div>
+<select id="sort" aria-label="정렬">{opts}</select><input type="search" id="q" placeholder="제품명, 제조사 검색" aria-label="제품명 또는 제조사 검색"></div>
+<div class="meta"><span id="cnt">{len(first):,}개 · 상위 {min(30, len(first))}개 표시</span><span class="lg"><span style="--k:var(--c)">탄수화물</span><span style="--k:var(--p)">단백질</span><span style="--k:var(--f)">지방</span></span></div>
+<div id="list" class="list">{"".join(card(i + 1, x, dsort, mode) for i, x in enumerate(first[:30]))}</div>
+<button class="more" id="more"{" hidden" if len(first) <= 30 else ""}>더 보기</button>
+<p class="note">막대는 열량 중 탄수화물·단백질·지방의 비율이에요(1g당 4·4·9kcal).{" '가벼운 버전'은 이름에 저당·제로·곤약 등이 들어간 제품이에요. 맛 평가는 아니에요." if corner == "snack" else ""}</p></div>"""
+    script = f'<script>window.CAT={json.dumps({"id": cid, "u": base_u, "sort": dsort, "mode": mode, "rice": RICE, "minw": MINW}, ensure_ascii=False)}</script><script src="/app.js" defer></script>'
+    return shell(f"{title} | {SITE_NAME}", desc, f"/{cid}/", body, script, current=cid)
 
-def home(all_cats, counts):
+def home(all_cats, tops):
+    hero = f"""<section class="hero"><div class="in hgrid"><div><h1>한 봉지<br>다 먹으면?</h1>
+<p class="lead">과자 한 봉지, 아이스크림 하나, 라면 한 개. 다 먹으면 몇 kcal인지 식약처 데이터로 바로 보여드려요.</p>
+<div class="go"><a class="btn" href="/snack/">과자부터 보기</a><a class="btn ghost" href="/icecream/">아이스크림 보기</a></div></div>
+<div class="pic" aria-hidden="true"><svg viewBox="0 0 320 300"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="var(--hot)"/><stop offset="1" stop-color="var(--hot2)"/></linearGradient></defs>
+<ellipse cx="160" cy="278" rx="110" ry="12" fill="var(--shadow)"/>
+<g class="wob"><path d="M78 40 L242 40 L262 258 L58 258 Z" fill="url(#g)"/>
+<path d="M78 40 l8 -10 8 10 8 -10 8 10 8 -10 8 10 8 -10 8 10 8 -10 8 10 8 -10 8 10 8 -10 8 10 8 -10 8 10 8 -10 8 10 8 -10 8 10" fill="none" stroke="var(--hot)" stroke-width="7" stroke-linejoin="round"/>
+<path d="M58 258 l8 10 8 -10 8 10 8 -10 8 10 8 -10 8 10 8 -10 8 10 8 -10 8 10 8 -10 8 10 8 -10 8 10 8 -10 8 10 8 -10 8 10 8 -10 8 10 8 -10 8 10 8 -10 8 10" fill="none" stroke="var(--hot2)" stroke-width="7" stroke-linejoin="round"/>
+<path d="M96 52 L112 52 L104 240 L84 240 Z" fill="#fff" opacity=".18"/>
+<ellipse cx="160" cy="150" rx="70" ry="54" fill="var(--sun)"/><text x="160" y="140" text-anchor="middle" font-family="Black Han Sans" font-size="22" fill="var(--hot)">다 먹으면</text>
+<text x="160" y="178" text-anchor="middle" font-family="Black Han Sans" font-size="40" fill="var(--hot)">???kcal</text></g>
+<circle cx="276" cy="222" r="7" fill="var(--sun)"/><circle cx="292" cy="246" r="4" fill="var(--sun)"/><circle cx="40" cy="236" r="5" fill="var(--sun)"/></svg></div></div></section>"""
     secs = ""
-    for c, l in CORNERS.items():
-        cards = "".join(f'<a class="card" href="/{x[0]}/"><b>{E(x[2])}</b><span>{counts[x[0]]}개 제품</span></a>' for x in all_cats if x[1] == c)
-        secs += f'<section id="{c}"><h2>{E(l)}</h2><div class="cards">{cards}</div></section>'
-    body = f'<h1>먹고 싶은 건 먹되, 숫자로 가볍게 고르기</h1><p class="lead">식약처 공공데이터로 간식과 다이어트 식품의 칼로리·탄수화물·단백질·지방을 비교해요.</p>{secs}'
-    return shell(f"{SITE_NAME} - 간식·다이어트 식품 칼로리 비교", "아이스크림, 과자, 라면부터 닭가슴살, 단백질바까지 칼로리와 탄단지를 한눈에 비교해요.", "/", body)
+    for cn, cl in CORNERS.items():
+        cards = ""
+        for c in all_cats:
+            if c[1] != cn: continue
+            t = tops.get(c[0])
+            pick_ = ""
+            if t:
+                x, k, lab = t[:3]
+                pick_ = f'<span class="pk">{E(lab)}</span><span class="pn">{E(x["name"])}</span><span class="pv">{E(k)}</span>'
+            cards += f'<a class="card" href="/{c[0]}/"><b>{E(c[2])}</b>{pick_}<span class="cnt">제품 {t[3] if t else 0:,}개 보기</span></a>'
+        lead = "먹고 싶은 건 먹되, 그중 가벼운 걸로." if cn == "snack" else "단백질은 많이, 나머지는 숫자로 비교해요."
+        secs += f'<section class="in sec" id="{cn}"><h2>{E(cl)}</h2><p class="lead">{lead}</p><div class="cards">{cards}</div></section>'
+    return shell(f"{SITE_NAME} - 간식 한 봉지 칼로리 비교", "과자, 아이스크림, 라면 한 봉지 다 먹으면 몇 kcal? 식약처 데이터로 간식과 다이어트 식품의 칼로리·탄단지를 비교해요.", "/", hero + secs)
 
 def about():
     mail = os.environ.get("CONTACT_EMAIL", "")
     contact = f'오류를 발견하면 <a href="mailto:{E(mail)}">{E(mail)}</a>으로 알려 주세요.' if mail else "오류 신고 창구는 준비 중이에요."
-    body = f'<h1>사이트 소개</h1><p class="lead">가볍게 고르기는 식품의약품안전처가 공개한 영양성분 데이터를 걸러내고 정렬해서 보여주는 비교 사이트예요. 매달 데이터를 새로 받아 자동으로 업데이트해요.</p><p>제품 판매나 효능을 보장하지 않으며, 숫자는 원본 데이터 기준이에요. {contact}</p>'
-    return shell(f"사이트 소개 | {SITE_NAME}", "가볍게 고르기 사이트 소개와 데이터 출처", "/about/", body)
+    body = f'<section class="hero sm"><div class="in"><h1>사이트 소개</h1><p class="lead">한 봉지 다 먹으면?은 식품의약품안전처가 공개한 가공식품 영양성분 데이터를 걸러내고 정렬해서 보여주는 비교 사이트예요. 매달 데이터를 새로 받아 자동으로 업데이트해요.</p></div></section><div class="in"><p>제품 판매나 효능을 보장하지 않으며, 숫자는 원본 데이터 기준이에요. {contact}</p></div>'
+    return shell(f"사이트 소개 | {SITE_NAME}", "한 봉지 다 먹으면? 사이트 소개와 데이터 출처", "/about/", body)
 
 def write(path, text):
     full = os.path.join(OUT, path)
@@ -191,15 +240,23 @@ if __name__ == "__main__":
     rows = load()
     DATE = max((str(r.get("데이터기준일자", "")) for r in rows), default="")
     if os.path.isdir(OUT): shutil.rmtree(OUT)
-    counts, urls = {}, ["/", "/about/"]
+    tops, urls = {}, ["/", "/about/"]
     for cat in CATS:
         items = pick(rows, cat)
-        counts[cat[0]] = len(items)
         write(f"{cat[0]}/index.html", cat_page(cat, items, CATS))
         write(f"{cat[0]}/data.json", json.dumps(items, ensure_ascii=False, separators=(",", ":")))
         urls.append(f"/{cat[0]}/")
-        print(f"{cat[0]:16s} {len(items):5d}")
-    write("index.html", home(CATS, counts))
+        if items:
+            if cat[1] == "snack":
+                best = sort_items(items, "kcal", "bag")[:1] or sort_items(items, "kcal", "g100")[:1]
+                x = best[0]
+                k = f'한 봉지 {f1(x["kcal"] * x["w"] / 100)}kcal' if x.get("w") else f'{x["u"]}당 {f1(x["kcal"])}kcal'
+                tops[cat[0]] = (x, k, "가장 가벼운 한 봉지", len(items))
+            else:
+                x = sort_items(items, "p", "g100")[0]
+                tops[cat[0]] = (x, f'{x["u"]}당 단백질 {f1(x["p"])}g', "단백질 1위", len(items))
+        print(f"{cat[0]:16s} {len(items):6d}")
+    write("index.html", home(CATS, tops))
     write("about/index.html", about())
     shutil.copy(os.path.join(ROOT, "scripts", "app.js"), os.path.join(OUT, "app.js"))
     today = datetime.date.today().isoformat()
@@ -207,4 +264,4 @@ if __name__ == "__main__":
         write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f"<url><loc>{BASE_URL}{u}</loc><lastmod>{today}</lastmod></url>" for u in urls) + "</urlset>")
         write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {BASE_URL}/sitemap.xml\n")
     write(".nojekyll", "")
-    print("done", sum(counts.values()), "items")
+    print("done", sum(t[3] for t in tops.values()), "items")
