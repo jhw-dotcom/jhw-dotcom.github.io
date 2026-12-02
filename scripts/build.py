@@ -34,7 +34,7 @@ CATS = [
  ("drinks","snack","음료","음료 칼로리 비교 (제로 음료 포함)","탄산·커피·음료의 100ml당 칼로리와 당류를 비교해요.","kcal",0,
    lambda r: r["대표식품명"] in ("탄산음료","액상음료","액상커피") and r["영양성분함량기준량"]=="100ml"),
  ("chicken-breast","diet","닭가슴살","닭가슴살 단백질 순위","닭가슴살 제품의 단백질·칼로리·나트륨을 비교해요.","p",0,
-   lambda r: "닭가슴살" in r["식품명"] and r["영양성분함량기준량"]=="100g" and not has(r["식품명"],"소시지|소세지|샐러드|도시락|볶음밥|김밥")),
+   lambda r: "닭가슴살" in r["식품명"] and r["영양성분함량기준량"]=="100g" and not has(r["식품명"],"소시지|소세지|샐러드|도시락|볶음밥|김밥|칩|파우더|가루|분말|스낵|과자") and (num(r.get("단백질(g)")) or 0) <= 35),
  ("chicken-sausage","diet","닭가슴살 소시지","닭가슴살 소시지 단백질 비교","닭가슴살 소시지의 단백질·지방·나트륨을 비교해요.","p",0,
    lambda r: "닭가슴살" in r["식품명"] and has(r["식품명"],"소시지|소세지") and r["대표식품명"]=="소시지"),
  ("salad","diet","샐러드","샐러드 칼로리·단백질 비교","시판 샐러드의 칼로리와 단백질을 비교해요.","p",0,
@@ -102,6 +102,11 @@ def pick(rows, cat):
         w = weight(r)
         if w: x["w"] = w
         if not plausible(x, name): continue
+        # 과자·빵인데 100g당 200kcal 미만이면 1회분 숫자를 100g 칸에 잘못 넣은 경우가 많음
+        # (가벼운 버전, 젤리·푸딩·양갱처럼 원래 가벼운 제품은 예외)
+        if cid in ("snack", "bakery"):
+            if r["영양성분함량기준량"] != "100g": continue
+            if x["kcal"] < 200 and not LIGHT.search(name) and not has(name, "젤리|푸딩|양갱|곤약"): continue
         seen.add(name)
         x.update(name=name, maker=re.sub(r"\s*(제?\d*공장|기업도시점|부산센터)$", "", r["제조사명"]), u=r["영양성분함량기준량"])
         x["p100"] = round(x["p"] / x["kcal"] * 100, 1)
