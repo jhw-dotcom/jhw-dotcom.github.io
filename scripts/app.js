@@ -7,7 +7,12 @@
   const LAB = { kcal: 'kcal', p: '단백질 g', p100: '100kcal당 단백질 g', carb: '탄수화물 g', fat: '지방 g', sugar: '당류 g', na: '나트륨 mg' };
   let D = null, s = C.sort, m = C.mode, q = '', n = 30;
   const val = (x, k) => x[k] == null ? null : (m === 'bag' && k !== 'p100' ? x[k] * x.w / 100 : x[k]);
-  const cmp = k => (k === 'p' || k === 'p100') ? (a, b) => val(b, k) - val(a, k) : (a, b) => (val(a, k) ?? 1e9) - (val(b, k) ?? 1e9);
+  const metric = () => s === 'fam' ? C.base : s;
+  const cmp = () => {
+    const k = metric(), f = s === 'fam' ? (a, b) => (b.fam || 0) - (a.fam || 0) : () => 0;
+    const g = (k === 'p' || k === 'p100') ? (a, b) => val(b, k) - val(a, k) : (a, b) => (val(a, k) ?? 1e9) - (val(b, k) ?? 1e9);
+    return (a, b) => f(a, b) || g(a, b);
+  };
 
   function card(x, i) {
     const c = (x.carb || 0) * 4, p = x.p * 4, f = (x.fat || 0) * 9, t = c + p + f || 1, pc = v => (v / t * 100).toFixed(1);
@@ -19,12 +24,12 @@
     return `<article class="it${i < 3 ? ' top' : ''}"><div class="rk">${i + 1}</div><div class="bd">`
       + `<h3 class="nm">${esc(x.name)}${x.light ? '<span class="badge">가벼운 버전</span>' : ''}</h3><p class="mk">${esc(x.maker)}</p>${bag}`
       + `<div class="mac" role="img" aria-label="열량 구성 탄수화물 ${Math.round(c / t * 100)}%, 단백질 ${Math.round(p / t * 100)}%, 지방 ${Math.round(f / t * 100)}%"><i style="width:${pc(c)}%;background:var(--c)"></i><i style="width:${pc(p)}%;background:var(--p)"></i><i style="width:${pc(f)}%;background:var(--f)"></i></div>`
-      + `<p class="st">${esc(basis)} 기준 · ${st}</p></div><div class="big"><b>${f1(val(x, s))}</b><small>${LAB[s]}</small></div></article>`;
+      + `<p class="st">${esc(basis)} 기준 · ${st}</p></div><div class="big"><b>${f1(val(x, metric()))}</b><small>${LAB[metric()]}</small></div></article>`;
   }
   function render() {
     document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
     const qq = q.trim().toLowerCase();
-    const all = D.filter(x => (m !== 'bag' || (x.w || 0) >= C.minw) && (!qq || (x.name + ' ' + x.maker).toLowerCase().includes(qq))).sort(cmp(s));
+    const all = D.filter(x => (m !== 'bag' || (x.w || 0) >= C.minw) && (!qq || (x.name + ' ' + x.maker).toLowerCase().includes(qq))).sort(cmp());
     $('cnt').textContent = `${all.length.toLocaleString('ko-KR')}개 · 상위 ${Math.min(n, all.length)}개 표시` + (m === 'bag' ? ` (포장 무게 ${C.minw}g 이상 제품만)` : '');
     $('list').innerHTML = all.length ? all.slice(0, n).map(card).join('') : '<div class="empty">찾는 제품이 없어요. 다른 단어로 검색해 보세요.</div>';
     $('more').hidden = all.length <= n;

@@ -16,6 +16,18 @@ SITE_NAME = "한 봉지 다 먹으면?"
 
 NUM = {"kcal": "에너지(kcal)", "p": "단백질(g)", "fat": "지방(g)", "carb": "탄수화물(g)", "sugar": "당류(g)", "na": "나트륨(mg)"}
 LIGHT = re.compile(r"저당|제로|ZERO|곤약|프로틴|단백질|라이트|LIGHT|무설탕|저칼로리|슈가프리|키토|두부면", re.I)
+# 많이 알려진 식품 회사 (제조사 이름에 들어 있으면 "익숙한 브랜드"로 봄. 판매량 데이터가 아님)
+FAMOUS = re.compile(r"롯데|농심|오리온|해태|크라운|빙그레|삼양식품|오뚜기|팔도|동서식품|씨제이|CJ|풀무원|대상\(주\)|대상주식회사|대상웰라이프|대상라이프|청정원|동원|하림|매일유업|서울우유|"
+                    r"남양유업|일동후디스|샤니|삼립|파리크라상|신세계푸드|웅진|코카콜라|동아오츠카|광동|일화|하겐다즈|비알코리아|한국야쿠르트|에치와이|"
+                    r"\(주\)정식품|정식품\(주\)|아워홈|사조대림|사조해표|사조씨푸드|사조산업|마니커|허스델리|아임닭|지앤푸드|뉴트리원|대상웰라이프|서주|이마트|GS리테일|비지에프|BGF|코리아세븐|오리온농협|정관장|빙그레", re.I)
+# 누구나 아는 대표 제품 이름 (익숙한 브랜드 제품 중에서도 맨 앞에 보여줌)
+ICONIC = re.compile(r"새우깡|포카칩|꼬북칩|허니버터칩|초코파이|빼빼로|홈런볼|오징어땅콩|꼬깔콘|감자깡|양파링|칸쵸|포스틱|썬칩|오감자|스윙칩|맛동산|"
+                    r"에이스|다이제|버터링|쿠크다스|몽쉘|오예스|마가렛트|칙촉|자갈치|고래밥|프링글스|"
+                    r"메로나|월드콘|싸만코|비비빅|바밤바|죠스바|수박바|스크류바|구구콘|부라보콘|빵빠레|투게더|엑설런트|설레임|폴라포|빠삐코|"
+                    r"누가바|돼지바|쌍쌍바|탱크보이|더위사냥|찰떡아이스|옥동자|캔디바|와일드바디|"
+                    r"신라면|진라면|안성탕면|너구리|짜파게티|불닭|삼양라면|비빔면|육개장|컵누들|열라면|참깨라면|오징어짬뽕|사리곰탕|왕뚜껑|튀김우동|새우탕|진짬뽕|짜왕|"
+                    r"코카콜라|칠성사이다|펩시|환타|밀키스|웰치스|데미소다|게토레이|포카리|파워에이드|맥콜|실론티|옥수수수염차|트레비|핫식스|레쓰비|칸타타|바나나맛우유|"
+                    r"보름달|크림빵|단팥빵|카스테라|소보로|포켓몬빵|땅콩샌드|떡볶이")
 BULK = re.compile(r"\d+(\.\d+)?\s*[Ll]\b|\(B2B\)|업소용")
 
 # ---- 카테고리 정의: (id, 코너, 탭 이름, 페이지 제목, 설명, 기본정렬, 최소kcal, 조건) ----
@@ -111,6 +123,7 @@ def pick(rows, cat):
         x.update(name=name, maker=re.sub(r"\s*(제?\d*공장|기업도시점|부산센터)$", "", r["제조사명"]), u=r["영양성분함량기준량"])
         x["p100"] = round(x["p"] / x["kcal"] * 100, 1)
         if corner == "snack" and LIGHT.search(name): x["light"] = 1
+        if FAMOUS.search(r["제조사명"]): x["fam"] = 2 if ICONIC.search(name) else 1
         out.append(x)
     return out
 
@@ -123,7 +136,7 @@ MINW = 20    # 한 봉지 순위에서는 20g(ml) 미만 시식용·낱개 포�
 
 # 기본 보기: 간식 코너는 "한 봉지 기준", 다이어트 코너는 "100g 기준"
 MODE = {"snack": "bag", "diet": "g100"}
-SORTS = [("kcal", "칼로리 낮은 순"), ("p", "단백질 많은 순"), ("p100", "칼로리 대비 단백질 높은 순"),
+SORTS = [("fam", "익숙한 브랜드 먼저"), ("kcal", "칼로리 낮은 순"), ("p", "단백질 많은 순"), ("p100", "칼로리 대비 단백질 높은 순"),
          ("carb", "탄수화물 적은 순"), ("fat", "지방 적은 순"), ("sugar", "당류 적은 순"), ("na", "나트륨 적은 순")]
 
 BAG_SVG = """<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M7 6 L33 6 L36 42 L4 42 Z" fill="var(--hot)"/><path d="M7 6 l2.6 -3 2.6 3 2.6 -3 2.6 3 2.6 -3 2.6 3 2.6 -3 2.6 3 2.6 -3 2.6 3" fill="none" stroke="var(--hot)" stroke-width="2.4" stroke-linejoin="round"/><path d="M4 42 l2.6 3 2.6 -3 2.6 3 2.6 -3 2.6 3 2.6 -3 2.6 3 2.6 -3 2.6 3 2.6 -3 2.6 3 2.6 -3" fill="none" stroke="var(--hot)" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="20" cy="24" rx="9" ry="7" fill="var(--sun)"/><text x="20" y="28" text-anchor="middle" font-size="11" font-weight="900" fill="var(--hot)">?</text></svg>"""
@@ -133,12 +146,15 @@ def val(x, k, mode):
     if v is None: return None
     return v * x["w"] / 100 if mode == "bag" and k != "p100" else v
 
-def sort_items(items, s, mode):
+def sort_items(items, s, mode, base="kcal"):
     pool = [x for x in items if x.get("w", 0) >= MINW] if mode == "bag" else list(items)
-    if s in ("p", "p100"): return sorted(pool, key=lambda x: -val(x, s, mode))
-    return sorted(pool, key=lambda x: (val(x, s, mode) is None, val(x, s, mode) or 0))
+    fam = (lambda x: -x.get("fam", 0)) if s == "fam" else (lambda x: 0)
+    k = base if s == "fam" else s
+    if k in ("p", "p100"): return sorted(pool, key=lambda x: (fam(x), -val(x, k, mode)))
+    return sorted(pool, key=lambda x: (fam(x), val(x, k, mode) is None, val(x, k, mode) or 0))
 
-def card(i, x, s, mode):
+def card(i, x, s, mode, base="kcal"):
+    if s == "fam": s = base
     c, p, f = (x["carb"] or 0) * 4, x["p"] * 4, (x["fat"] or 0) * 9
     t = c + p + f or 1
     pc = lambda v: f"{v / t * 100:.1f}"
@@ -186,7 +202,8 @@ def cat_page(cat, items, all_cats):
     cid, corner, label, title, desc, dsort = cat[:6]
     mode = MODE[corner]
     base_u = max(set(x["u"] for x in items), key=[x["u"] for x in items].count)
-    first = sort_items(items, dsort, mode)
+    base, dsort = dsort, "fam"   # 처음엔 익숙한 브랜드 먼저, 그 안에서 칼로리(간식)·단백질(다이어트) 순
+    first = sort_items(items, dsort, mode, base)
     opts = "".join(f'<option value="{k}"{" selected" if k == dsort else ""}>{l}</option>' for k, l in SORTS)
     note = NOTES.get(cid, "")
     nbag = sum(1 for x in items if x.get("w", 0) >= MINW)
@@ -197,10 +214,10 @@ def cat_page(cat, items, all_cats):
 <div class="seg" role="group" aria-label="기준"><button type="button" data-m="bag" aria-pressed="{str(mode == 'bag').lower()}">한 봉지 기준</button><button type="button" data-m="g100" aria-pressed="{str(mode == 'g100').lower()}">{E(base_u)} 기준</button></div>
 <select id="sort" aria-label="정렬">{opts}</select><input type="search" id="q" placeholder="제품명, 제조사 검색" aria-label="제품명 또는 제조사 검색"></div>
 <div class="meta"><span id="cnt">{len(first):,}개 · 상위 {min(30, len(first))}개 표시</span><span class="lg"><span style="--k:var(--c)">탄수화물</span><span style="--k:var(--p)">단백질</span><span style="--k:var(--f)">지방</span></span></div>
-<div id="list" class="list">{"".join(card(i + 1, x, dsort, mode) for i, x in enumerate(first[:30]))}</div>
+<div id="list" class="list">{"".join(card(i + 1, x, dsort, mode, base) for i, x in enumerate(first[:30]))}</div>
 <button class="more" id="more"{" hidden" if len(first) <= 30 else ""}>더 보기</button>
-<p class="note">막대는 열량 중 탄수화물·단백질·지방의 비율이에요(1g당 4·4·9kcal).{" '가벼운 버전'은 이름에 저당·제로·곤약 등이 들어간 제품이에요. 맛 평가는 아니에요." if corner == "snack" else ""}</p></div></div>"""
-    script = f'<script>window.CAT={json.dumps({"id": cid, "u": base_u, "sort": dsort, "mode": mode, "rice": RICE, "minw": MINW}, ensure_ascii=False)}</script><script src="/app.js" defer></script>'
+<p class="note">"익숙한 브랜드 먼저"는 많이 알려진 식품 회사 제품을 앞에 보여주는 정렬이에요(판매량 순위가 아니에요). 막대는 열량 중 탄수화물·단백질·지방의 비율이에요(1g당 4·4·9kcal).{" '가벼운 버전'은 이름에 저당·제로·곤약 등이 들어간 제품이에요. 맛 평가는 아니에요." if corner == "snack" else ""}</p></div></div>"""
+    script = f'<script>window.CAT={json.dumps({"id": cid, "u": base_u, "sort": dsort, "base": base, "mode": mode, "rice": RICE, "minw": MINW}, ensure_ascii=False)}</script><script src="/app.js" defer></script>'
     return shell(f"{title} | {SITE_NAME}", desc, f"/{cid}/", body, script, current=cid)
 
 def home(all_cats, tops):
