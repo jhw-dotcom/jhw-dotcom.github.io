@@ -5,7 +5,9 @@
   BASE_URL  사이트 주소 (예: https://jhw-dotcom.github.io). sitemap.xml에 쓰임
   COUPANG   "1"이면 쿠팡 파트너스 대가성 문구를 페이지 맨 위에 표시
 """
-import gzip, json, os, re, html, shutil, datetime
+import gzip, json, os, re, html, shutil, datetime, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import home as homepage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data", "foods.json")
@@ -38,7 +40,7 @@ CATS = [
  ("snack","snack","과자","과자 칼로리 비교 순위","과자·쿠키·스낵의 칼로리와 영양성분을 한눈에 비교해요.","kcal",50,
    lambda r: r["대표식품명"] in ("스낵과자","비스킷/쿠키/크래커","일반과자")),
  ("tteokbokki","snack","떡볶이","떡볶이 칼로리 비교","떡볶이 제품의 칼로리와 탄수화물을 비교해요.","kcal",40,
-   lambda r: "떡볶이" in r["식품명"] and r["대표식품명"] in ("떡","떡볶이","기타면")),
+   lambda r: "떡볶이" in r["식품명"] and r["대표식품명"] in ("떡","떡볶이","기타면") and not has(r["식품명"], "떡볶이맛|김밥|주먹밥|참치마요")),
  ("ramen","snack","라면·면","라면 칼로리 비교 (곤약면·두부면 포함)","라면과 가벼운 대체 면의 칼로리를 비교해요.","kcal",5,
    lambda r: r["대표식품명"] in ("라면","볶음/비빔라면","자장라면","기타 라면") or has(r["식품명"],"곤약면|두부면|곤약누들|곤약국수")),
  ("bakery","snack","빵·디저트","빵·케이크·디저트 칼로리 비교","빵·케이크·도넛·마카롱의 칼로리를 비교해요.","kcal",50,
@@ -263,9 +265,12 @@ if __name__ == "__main__":
     rows = load()
     DATE = max((str(r.get("데이터기준일자", "")) for r in rows), default="")
     if os.path.isdir(OUT): shutil.rmtree(OUT)
-    tops, urls = {}, ["/", "/about/"]
+    tops, urls, all_items, ranks = {}, ["/", "/about/"], {}, {}
     for cat in CATS:
         items = pick(rows, cat)
+        all_items[cat[0]] = items
+        m, base = MODE[cat[1]], cat[5]
+        ranks[cat[0]] = ([x for x in sort_items(items, "fam", m, base) if x.get("fam")][:5], base, m)
         write(f"{cat[0]}/index.html", cat_page(cat, items, CATS))
         write(f"{cat[0]}/data.json", json.dumps(items, ensure_ascii=False, separators=(",", ":")))
         urls.append(f"/{cat[0]}/")
@@ -279,7 +284,9 @@ if __name__ == "__main__":
                 x = sort_items(items, "p", "g100")[0]
                 tops[cat[0]] = (x, f'{x["u"]}당 단백질 {f1(x["p"])}g', "단백질 1위", len(items))
         print(f"{cat[0]:16s} {len(items):6d}")
-    write("index.html", home(CATS, tops))
+    write("index.html", homepage.render(SITE_NAME, CATS, CORNERS, all_items, ranks, RICE, shell))
+    write("search.json", homepage.search_index(all_items))
+    shutil.copy(os.path.join(ROOT, "scripts", "home.js"), os.path.join(OUT, "home.js"))
     write("about/index.html", about())
     shutil.copy(os.path.join(ROOT, "scripts", "app.js"), os.path.join(OUT, "app.js"))
     today = datetime.date.today().isoformat()

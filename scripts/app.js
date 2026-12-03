@@ -41,4 +41,6 @@
   $('sort').addEventListener('change', e => { s = e.target.value; n = 30; go(); });
   $('q').addEventListener('input', e => { q = e.target.value; n = 30; go(); });
   $('more').addEventListener('click', () => { n += 30; go(); });
+  // 홈 검색에서 넘어온 경우 (?q=제품이름): 검색창에 넣고 바로 찾기
+  try { const q0 = new URLSearchParams(location.search).get('q'); if (q0) { $('q').value = q0; q = q0; go(); } } catch (e) {}
 }
