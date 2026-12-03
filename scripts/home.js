@@ -26,3 +26,21 @@
   $('sform').addEventListener('submit', e => { e.preventDefault(); go(); });
   document.querySelectorAll('.kw').forEach(b => b.addEventListener('click', () => { input.value = b.dataset.q; go(); }));
 }
+
+// "다 먹으면 이만큼": 열 때마다, 그리고 "다른 간식" 버튼을 누를 때마다 무작위 8개
+{
+  const P = window.FACTS || [], N = window.SHOW || 8, el = document.getElementById('facts'), btn = document.getElementById('refresh');
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const f1 = v => (Math.round(v * 10) / 10).toLocaleString('ko-KR');
+  let last = [];
+  function shuffle() {
+    if (!el || P.length <= N) return;
+    const fresh = P.filter(p => !last.includes(p[0]));           // 방금 본 간식은 되도록 빼기
+    const pool = (fresh.length >= N ? fresh : P).slice();
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const pick = pool.slice(0, N); last = pick.map(p => p[0]);
+    el.innerHTML = pick.map(([n, c, kw, w, u, r]) => `<a class="fact" href="/${c}/?q=${encodeURIComponent(n)}"><p class="fn">${esc(n)}</p><p class="fv">${f1(kw)}<small>kcal</small></p><p class="fb">한 봉지 ${f1(w)}${esc(u)} · 밥 ${r.toFixed(1)}공기</p></a>`).join('');
+  }
+  shuffle();
+  if (btn) btn.addEventListener('click', () => { shuffle(); btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); });
+}

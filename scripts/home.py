@@ -32,19 +32,32 @@ ICON = {
 }
 
 # "다 먹으면 이만큼"에 보여줄 대표 제품 (데이터에 있을 때만)
-FACT_KEYS = ["새우깡", "포카칩", "꼬북칩", "초코파이", "메로나", "월드콘", "신라면", "불닭", "칠성사이다", "바나나맛우유", "보름달", "빼빼로"]
+FACT_KEYS = ["새우깡", "포카칩", "꼬북칩", "허니버터칩", "초코파이", "빼빼로", "홈런볼", "오징어땅콩", "꼬깔콘", "감자깡", "양파링", "칸쵸",
+             "포스틱", "썬칩", "오감자", "스윙칩", "맛동산", "에이스", "다이제", "버터링", "쿠크다스", "몽쉘", "오예스", "마가렛트", "칙촉",
+             "자갈치", "고래밥", "메로나", "월드콘", "싸만코", "비비빅", "바밤바", "죠스바", "수박바", "스크류바", "구구콘", "부라보콘",
+             "빵빠레", "투게더", "엑설런트", "설레임", "폴라포", "빠삐코", "누가바", "돼지바", "쌍쌍바", "탱크보이", "더위사냥", "찰떡아이스",
+             "신라면", "진라면", "안성탕면", "너구리", "짜파게티", "불닭", "삼양라면", "비빔면", "육개장", "열라면", "오징어짬뽕", "사리곰탕",
+             "왕뚜껑", "튀김우동", "새우탕", "진짬뽕", "짜왕", "칠성사이다", "펩시", "밀키스", "웰치스", "데미소다", "게토레이", "포카리",
+             "파워에이드", "맥콜", "실론티", "핫식스", "레쓰비", "칸타타", "바나나맛우유", "보름달", "크림빵", "단팥빵", "카스테라", "포켓몬빵"]
+SHOW = 8   # 한 번에 보여줄 개수
 
 def facts(all_items, rice):
+    """대표 간식마다 이름이 가장 짧은(=기본 맛) 제품 1개씩. 새로고침할 때 이 중에서 무작위로 8개를 보여줌"""
     out = []
     for key in FACT_KEYS:
         cands = [(x, c) for c, items in all_items.items() for x in items
                  if key in x["name"] and x.get("fam") == 2 and x.get("w") and x["w"] >= 20]
         if not cands: continue
-        x, c = min(cands, key=lambda t: len(t[0]["name"]))
+        # 이름이 그 간식 이름으로 시작하는 것 > 짧은 이름 순 (예: "빼빼로"는 "꼬깔콘빼빼로"보다 "빼빼로"가 먼저)
+        x, c = min(cands, key=lambda t: (not t[0]["name"].replace(" ", "").startswith(key), len(t[0]["name"])))
+        if any(o[0]["name"] == x["name"] for o in out): continue
         kw = x["kcal"] * x["w"] / 100
         out.append((x, c, kw, kw / rice))
-        if len(out) >= 8: break
     return out
+
+def fact_card(x, c, kw, r):
+    return (f'<a class="fact" href="/{c}/?q={E(x["name"])}"><p class="fn">{E(x["name"])}</p><p class="fv">{f1(kw)}<small>kcal</small></p>'
+            f'<p class="fb">한 봉지 {f1(x["w"])}{x["u"].replace("100", "")} · 밥 {r:.1f}공기</p></a>')
 
 def mini(i, x, metric, mode):
     unit = x["u"].replace("100", "")
@@ -85,9 +98,12 @@ def render(site_name, cats, corners, all_items, ranks, rice, shell):
     fs = facts(all_items, rice)
     fact_html = ""
     if fs:
-        cards = "".join(f'<a class="fact" href="/{c}/?q={E(x["name"])}"><p class="fn">{E(x["name"])}</p><p class="fv">{f1(kw)}<small>kcal</small></p>'
-                        f'<p class="fb">한 봉지 {f1(x["w"])}{x["u"].replace("100", "")} · 밥 {r:.1f}공기</p></a>' for x, c, kw, r in fs)
-        fact_html = f'<section class="in sec"><h2>다 먹으면 이만큼</h2><p class="lead">누구나 아는 그 간식, 한 봉지 다 먹으면 이 정도예요.</p><div class="facts">{cards}</div></section>'
+        cards = "".join(fact_card(*f) for f in fs[:SHOW])
+        pool = json.dumps([[x["name"], c, round(kw, 1), x["w"], x["u"].replace("100", ""), round(r, 1)] for x, c, kw, r in fs], ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+        fact_html = (f'<section class="in sec"><div class="fh"><h2>다 먹으면 이만큼</h2><button type="button" class="rf" id="refresh" aria-label="다른 간식 보기">'
+                     f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>다른 간식</button></div>'
+                     f'<p class="lead">누구나 아는 그 간식, 한 봉지 다 먹으면 이 정도예요.</p><div class="facts" id="facts">{cards}</div>'
+                     f'<script>window.FACTS={pool};window.SHOW={SHOW}</script></section>')
 
     # 4. 카테고리별 TOP 5
     shelves = ""

@@ -157,3 +157,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
  .fact{padding:12px}.fv{font-size:26px}
  .row{grid-auto-columns:minmax(150px,46%)}
 }
+.fh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fh h2{margin:0}
+.rf{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:0 14px;border-radius:999px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+.rf svg{width:18px;height:18px}
+.rf:hover{background:var(--sun)}
+.rf.spin svg{animation:spin .5s ease}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.rf.spin svg{animation:none}}
+.sec .fh + .lead{margin-top:2px}
+@media(min-width:1000px){.facts{grid-template-columns:repeat(4,minmax(0,1fr))}}
