@@ -184,6 +184,7 @@ def shell(title, desc, path, body, script="", current=None):
         chips += f'<span class="cl">{E(cl)}</span>' + "".join(f'<a href="/{c[0]}/"{" aria-current=page" if c[0] == current else ""}>{E(c[2])}</a>' for c in CATS if c[1] == cn)
     return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(title)}</title><meta name="description" content="{E(desc)}">{canon}{og}
+<meta name="naver-site-verification" content="e0012b8513b29e3419c58d19d5e2b290ecfb1e18">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>{CSS}</style></head><body>
