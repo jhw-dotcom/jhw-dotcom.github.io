@@ -37,7 +37,7 @@ def cp_box(cid, label):
     u = COUPANG_LINKS.get(cid)
     if not u: return ""
     return (f'<a class="cp" href="{u}" target="_blank" rel="sponsored nofollow noopener">'
-            f'<span class="cpt"><b>{E(label)}, 쿠팡에서 가격 보기</b><small>쿠팡 파트너스 링크 · 새 창</small></span><span class="cpa" aria-hidden="true">→</span></a>')
+            f'<span class="cpt"><b>{E(label)}, 쿠팡에서 가격 보기</b><small>쿠팡 파트너스 링크 · link.coupang.com</small></span><span class="cpa" aria-hidden="true">→</span></a>')
 SITE_NAME = "한 봉지 다 먹으면?"
 
 NUM = {"kcal": "에너지(kcal)", "p": "단백질(g)", "fat": "지방(g)", "carb": "탄수화물(g)", "sugar": "당류(g)", "na": "나트륨(mg)"}
