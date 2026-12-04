@@ -149,6 +149,9 @@ def pick(rows, cat):
         w = weight(r)
         if w and w <= MAXW.get(cid, 600): x["w"] = w
         if not plausible(x, name): continue
+        # 간식인데 100g당 탄수화물이 8g 미만이면 대부분 입력 오류 (예: 크림치즈약과쿠키 0g, 치즈콘 4g). 음료·저당·저탄수 제품은 예외
+        if corner == "snack" and cid != "drinks" and x["carb"] is not None and x["carb"] < 8 \
+                and not LIGHT.search(name) and not has(name, "키토|keto|프로틴|단백질|곤약|두부|견과|아몬드|땅콩|호두|육포|어포|쥐포|저당|로우|슈가|무설탕"): continue
         # 과자·빵인데 100g당 200kcal 미만이면 1회분 숫자를 100g 칸에 잘못 넣은 경우가 많음
         # (가벼운 버전, 젤리·푸딩·양갱처럼 원래 가벼운 제품은 예외)
         if cid in ("snack", "bakery"):
