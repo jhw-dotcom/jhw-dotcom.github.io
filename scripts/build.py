@@ -41,6 +41,8 @@ def cp_box(cid, label):
 SITE_NAME = "한 봉지 다 먹으면?"
 
 NUM = {"kcal": "에너지(kcal)", "p": "단백질(g)", "fat": "지방(g)", "carb": "탄수화물(g)", "sugar": "당류(g)", "na": "나트륨(mg)"}
+# "제로·저당" 표시: 이름에 당을 줄였다는 말이 있을 때만 (프로틴·곤약 같은 건 표시 안 함)
+ZERO = re.compile(r"저당|제로|ZERO|무설탕|슈가프리|무가당|로우슈가", re.I)
 LIGHT = re.compile(r"저당|제로|ZERO|곤약|프로틴|단백질|라이트|LIGHT|무설탕|저칼로리|슈가프리|키토|두부면", re.I)
 # 많이 알려진 식품 회사 (제조사 이름에 들어 있으면 "익숙한 브랜드"로 봄. 판매량 데이터가 아님)
 FAMOUS = re.compile(r"롯데|농심|오리온|해태|크라운|빙그레|삼양식품|오뚜기|팔도|동서식품|씨제이|CJ|풀무원|대상\(주\)|대상주식회사|대상웰라이프|대상라이프|청정원|동원|하림|매일유업|서울우유|"
@@ -160,7 +162,7 @@ def pick(rows, cat):
         seen[name] = x
         x.update(name=name, maker=re.sub(r"\s*(제?\d*공장|기업도시점|부산센터)$", "", r["제조사명"]), u=r["영양성분함량기준량"])
         x["p100"] = round(x["p"] / x["kcal"] * 100, 1)
-        if corner == "snack" and LIGHT.search(name): x["light"] = 1
+        if corner == "snack" and ZERO.search(name): x["light"] = 1
         if FAMOUS.search(r["제조사명"]): x["fam"] = 2 if ICONIC.search(name) else 1
         out.append(x)
     return out
@@ -207,7 +209,7 @@ def card(i, x, s, mode, base="kcal"):
     basis = f'한 봉지({f1(x["w"])}{unit})' if mode == "bag" else x["u"]
     lab = {"kcal": "kcal", "p": "단백질 g", "p100": "100kcal당 단백질 g", "carb": "탄수화물 g", "fat": "지방 g", "sugar": "당류 g", "na": "나트륨 mg"}[s]
     st = " · ".join(f"{l} {f1(val(x, k, mode))}{u}" for k, l, u in (("kcal", "열량", "kcal"), ("carb", "탄수", "g"), ("p", "단백질", "g"), ("fat", "지방", "g"), ("sugar", "당류", "g"), ("na", "나트륨", "mg")))
-    badge = '<span class="badge">가벼운 버전</span>' if x.get("light") else ""
+    badge = '<span class="badge">제로·저당</span>' if x.get("light") else ""
     return (f'<article class="it{" top" if i <= 3 else ""}"><div class="rk">{i}</div><div class="bd">'
             f'<h3 class="nm">{E(x["name"])}{badge}</h3><p class="mk">{E(x["maker"])}</p>{bag}'
             f'<div class="mac" role="img" aria-label="열량 구성 탄수화물 {round(c/t*100)}%, 단백질 {round(p/t*100)}%, 지방 {round(f/t*100)}%"><i style="width:{pc(c)}%;background:var(--c)"></i><i style="width:{pc(p)}%;background:var(--p)"></i><i style="width:{pc(f)}%;background:var(--f)"></i></div>'
@@ -263,7 +265,7 @@ def cat_page(cat, items, all_cats):
 <div class="meta"><span id="cnt">{len(first):,}개 · 상위 {min(30, len(first))}개 표시</span><span class="lg"><span style="--k:var(--c)">탄수화물</span><span style="--k:var(--p)">단백질</span><span style="--k:var(--f)">지방</span></span></div>
 {cp_box(cid, label)}<div id="list" class="list">{"".join(card(i + 1, x, dsort, mode, base) for i, x in enumerate(first[:30]))}</div>
 <button class="more" id="more"{" hidden" if len(first) <= 30 else ""}>더 보기</button>{cp_box(cid, label)}
-<p class="note">"익숙한 브랜드 먼저"는 많이 알려진 식품 회사 제품을 앞에 보여주는 정렬이에요(판매량 순위가 아니에요). 막대는 열량 중 탄수화물·단백질·지방의 비율이에요(1g당 4·4·9kcal).{" '가벼운 버전'은 이름에 저당·제로·곤약 등이 들어간 제품이에요. 맛 평가는 아니에요." if corner == "snack" else ""}</p></div></div>"""
+<p class="note">"익숙한 브랜드 먼저"는 많이 알려진 식품 회사 제품을 앞에 보여주는 정렬이에요(판매량 순위가 아니에요). 막대는 열량 중 탄수화물·단백질·지방의 비율이에요(1g당 4·4·9kcal).{" '제로·저당'은 제품 이름에 제로·저당·무설탕 등이 들어간 제품이에요. 이름 기준이라 칼로리가 낮다는 뜻은 아니에요." if corner == "snack" else ""}</p></div></div>"""
     script = f'<script>window.CAT={json.dumps({"id": cid, "u": base_u, "sort": dsort, "base": base, "mode": mode, "rice": RICE, "minw": MINW}, ensure_ascii=False)}</script><script src="/app.js?v={VER}" defer></script>'
     return shell(f"{title} | {SITE_NAME}", desc, f"/{cid}/", body, script, current=cid)
 
