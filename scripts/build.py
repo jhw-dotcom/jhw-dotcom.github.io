@@ -13,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data", "foods.json")
 OUT = os.path.join(ROOT, "site")
 BASE_URL = os.environ.get("BASE_URL", "").rstrip("/")
-COUPANG = os.environ.get("COUPANG", "1") == "1"   # 링크가 있으면 대가성 문구 필수라 기본으로 켬
+COUPANG = (os.environ.get("COUPANG") or "1") != "0"   # 링크가 있으면 대가성 문구 필수라 기본으로 켬 (변수가 비어 있어도 켜짐)
 
 # 쿠팡 파트너스 간편 링크 (카테고리별 쿠팡 검색 결과로 연결, 2026-12-04 생성)
 COUPANG_LINKS = {
