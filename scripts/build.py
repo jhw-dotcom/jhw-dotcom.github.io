@@ -225,6 +225,7 @@ def shell(title, desc, path, body, script="", current=None):
     return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(title)}</title><meta name="description" content="{E(desc)}">{canon}{og}
 <meta name="naver-site-verification" content="e0012b8513b29e3419c58d19d5e2b290ecfb1e18">
+<meta name="google-adsense-account" content="ca-pub-9019870412571079">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>{CSS}</style></head><body>
