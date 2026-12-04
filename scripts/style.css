@@ -167,3 +167,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 @media(prefers-reduced-motion:reduce){.rf.spin svg{animation:none}}
 .sec .fh + .lead{margin-top:2px}
 @media(min-width:1000px){.facts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* 쿠팡 파트너스 링크 */
+.cp{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 14px;padding:12px 16px;border-radius:14px;background:var(--sun);color:#1a1a1a;text-decoration:none;border:2px solid #1a1a1a;box-shadow:0 3px 0 #1a1a1a;transition:transform .1s}
+.cp:hover{transform:translateY(-1px)}.cp:active{transform:translateY(2px);box-shadow:0 1px 0 #1a1a1a}
+.cpt{display:flex;flex-direction:column;gap:2px}.cpt b{font-size:15.5px}.cpt small{font-size:12px;opacity:.7}
+.cpa{font-size:22px;font-weight:700}
+.sl2{display:flex;gap:12px;align-items:baseline}
+.sh a.cpl{color:var(--hot);font-weight:700}

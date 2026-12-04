@@ -68,6 +68,12 @@ def mini(i, x, metric, mode):
     return (f'<div class="mini"><span class="mr{" t" if i <= 3 else ""}">{i}</span><p class="mn">{E(x["name"])}</p>'
             f'<p class="mm">{E(x["maker"])}</p><p class="mv">{main}</p><p class="ms">{E(sub)}</p></div>')
 
+LINKS = {}
+
+def cpl(cid):
+    u = LINKS.get(cid)
+    return f'<a class="cpl" href="{u}" target="_blank" rel="sponsored nofollow noopener">쿠팡에서 보기</a>' if u else ""
+
 def render(site_name, cats, corners, all_items, ranks, rice, shell):
     # 1. 히어로: 검색창 + 많이 찾는 제품
     keys = [k for k in ["새우깡", "메로나", "신라면", "포카칩", "칠성사이다", "닭가슴살", "그릭요거트", "곤약"]]
@@ -115,7 +121,7 @@ def render(site_name, cats, corners, all_items, ranks, rice, shell):
             if not items: continue
             minis = "".join(mini(i + 1, x, metric, mode) for i, x in enumerate(items[:5]))
             what = "한 봉지 칼로리 낮은 순" if metric == "kcal" else "단백질 많은 순"
-            rows += (f'<div class="shelf"><div class="sh"><h3>{E(c[2])} <span>{what}</span></h3><a href="/{c[0]}/">전체 보기</a></div>'
+            rows += (f'<div class="shelf"><div class="sh"><h3>{E(c[2])} <span>{what}</span></h3><span class="sl2">{cpl(c[0])}<a href="/{c[0]}/">전체 보기</a></span></div>'
                      f'<div class="row">{minis}</div></div>')
         lead = "익숙한 브랜드 제품 중에서 가벼운 순서로 골랐어요." if cn == "snack" else "익숙한 브랜드 제품 중에서 단백질이 많은 순서예요."
         shelves += f'<section class="in sec" id="{cn}"><h2>{E(cl)} TOP 5</h2><p class="lead">{lead}</p>{rows}</section>'

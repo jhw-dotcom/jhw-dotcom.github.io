@@ -13,7 +13,31 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data", "foods.json")
 OUT = os.path.join(ROOT, "site")
 BASE_URL = os.environ.get("BASE_URL", "").rstrip("/")
-COUPANG = os.environ.get("COUPANG") == "1"
+COUPANG = os.environ.get("COUPANG", "1") == "1"   # 링크가 있으면 대가성 문구 필수라 기본으로 켬
+
+# 쿠팡 파트너스 간편 링크 (카테고리별 쿠팡 검색 결과로 연결, 2026-12-04 생성)
+COUPANG_LINKS = {
+    "icecream": "https://link.coupang.com/a/jcXylqVxim",
+    "snack": "https://link.coupang.com/a/jcXBjPgNKS",
+    "tteokbokki": "https://link.coupang.com/a/jcXF9wmOB2",
+    "ramen": "https://link.coupang.com/a/jcXGHxAbTw",
+    "bakery": "https://link.coupang.com/a/jcXHs0hHmm",
+    "drinks": "https://link.coupang.com/a/jcXIcMVkrs",
+    "chicken-breast": "https://link.coupang.com/a/jcXIUAhovk",
+    "chicken-sausage": "https://link.coupang.com/a/jcXJnXsvgy",
+    "salad": "https://link.coupang.com/a/jcXJTXhXhs",
+    "konjac": "https://link.coupang.com/a/jcXKyxmmfk",
+    "greek-yogurt": "https://link.coupang.com/a/jcXK5vW192",
+    "shake": "https://link.coupang.com/a/jcXLJzWLqC",
+    "protein-drink": "https://link.coupang.com/a/jcXMqXLZQG",
+    "protein-bar": "https://link.coupang.com/a/jcXM3VDZTM",
+} if COUPANG else {}
+
+def cp_box(cid, label):
+    u = COUPANG_LINKS.get(cid)
+    if not u: return ""
+    return (f'<a class="cp" href="{u}" target="_blank" rel="sponsored nofollow noopener">'
+            f'<span class="cpt"><b>{E(label)}, 쿠팡에서 가격 보기</b><small>쿠팡 파트너스 링크 · 새 창</small></span><span class="cpa" aria-hidden="true">→</span></a>')
 SITE_NAME = "한 봉지 다 먹으면?"
 
 NUM = {"kcal": "에너지(kcal)", "p": "단백질(g)", "fat": "지방(g)", "carb": "탄수화물(g)", "sugar": "당류(g)", "na": "나트륨(mg)"}
@@ -217,8 +241,8 @@ def cat_page(cat, items, all_cats):
 <div class="seg" role="group" aria-label="기준"><button type="button" data-m="bag" aria-pressed="{str(mode == 'bag').lower()}">한 봉지 기준</button><button type="button" data-m="g100" aria-pressed="{str(mode == 'g100').lower()}">{E(base_u)} 기준</button></div>
 <select id="sort" aria-label="정렬">{opts}</select><input type="search" id="q" placeholder="제품명, 제조사 검색" aria-label="제품명 또는 제조사 검색"></div>
 <div class="meta"><span id="cnt">{len(first):,}개 · 상위 {min(30, len(first))}개 표시</span><span class="lg"><span style="--k:var(--c)">탄수화물</span><span style="--k:var(--p)">단백질</span><span style="--k:var(--f)">지방</span></span></div>
-<div id="list" class="list">{"".join(card(i + 1, x, dsort, mode, base) for i, x in enumerate(first[:30]))}</div>
-<button class="more" id="more"{" hidden" if len(first) <= 30 else ""}>더 보기</button>
+{cp_box(cid, label)}<div id="list" class="list">{"".join(card(i + 1, x, dsort, mode, base) for i, x in enumerate(first[:30]))}</div>
+<button class="more" id="more"{" hidden" if len(first) <= 30 else ""}>더 보기</button>{cp_box(cid, label)}
 <p class="note">"익숙한 브랜드 먼저"는 많이 알려진 식품 회사 제품을 앞에 보여주는 정렬이에요(판매량 순위가 아니에요). 막대는 열량 중 탄수화물·단백질·지방의 비율이에요(1g당 4·4·9kcal).{" '가벼운 버전'은 이름에 저당·제로·곤약 등이 들어간 제품이에요. 맛 평가는 아니에요." if corner == "snack" else ""}</p></div></div>"""
     script = f'<script>window.CAT={json.dumps({"id": cid, "u": base_u, "sort": dsort, "base": base, "mode": mode, "rice": RICE, "minw": MINW}, ensure_ascii=False)}</script><script src="/app.js" defer></script>'
     return shell(f"{title} | {SITE_NAME}", desc, f"/{cid}/", body, script, current=cid)
@@ -285,6 +309,7 @@ if __name__ == "__main__":
                 x = sort_items(items, "p", "g100")[0]
                 tops[cat[0]] = (x, f'{x["u"]}당 단백질 {f1(x["p"])}g', "단백질 1위", len(items))
         print(f"{cat[0]:16s} {len(items):6d}")
+    homepage.LINKS = COUPANG_LINKS
     write("index.html", homepage.render(SITE_NAME, CATS, CORNERS, all_items, ranks, RICE, shell))
     write("search.json", homepage.search_index(all_items))
     shutil.copy(os.path.join(ROOT, "scripts", "home.js"), os.path.join(OUT, "home.js"))
