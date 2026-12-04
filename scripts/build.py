@@ -42,7 +42,9 @@ SITE_NAME = "한 봉지 다 먹으면?"
 
 NUM = {"kcal": "에너지(kcal)", "p": "단백질(g)", "fat": "지방(g)", "carb": "탄수화물(g)", "sugar": "당류(g)", "na": "나트륨(mg)"}
 # "제로·저당" 표시: 이름에 당을 줄였다는 말이 있을 때만 (프로틴·곤약 같은 건 표시 안 함)
-ZERO = re.compile(r"저당|제로|ZERO|무설탕|슈가프리|무가당|로우슈가", re.I)
+ZERO = re.compile(r"저당|무설탕|슈가프리|무가당|로우\s?슈가|제로\s?(슈가|슈거|칼로리|칼로리)|zero\s?(sugar|kcal)|당\s?제로", re.I)
+ZERO_DRINK = re.compile(r"제로|zero", re.I)   # 음료는 "콜라 제로"처럼 제로만 써도 무설탕 제품
+NOT_ZERO = re.compile(r"기름\s?제로|오일\s?제로|하이트\s?제로|알코올|알콜|트랜스", re.I)
 LIGHT = re.compile(r"저당|제로|ZERO|곤약|프로틴|단백질|라이트|LIGHT|무설탕|저칼로리|슈가프리|키토|두부면", re.I)
 # 많이 알려진 식품 회사 (제조사 이름에 들어 있으면 "익숙한 브랜드"로 봄. 판매량 데이터가 아님)
 FAMOUS = re.compile(r"롯데|농심|오리온|해태|크라운|빙그레|삼양식품|오뚜기|팔도|동서식품|씨제이|CJ|풀무원|대상\(주\)|대상주식회사|대상웰라이프|대상라이프|청정원|동원|하림|매일유업|서울우유|"
@@ -162,7 +164,7 @@ def pick(rows, cat):
         seen[name] = x
         x.update(name=name, maker=re.sub(r"\s*(제?\d*공장|기업도시점|부산센터)$", "", r["제조사명"]), u=r["영양성분함량기준량"])
         x["p100"] = round(x["p"] / x["kcal"] * 100, 1)
-        if corner == "snack" and ZERO.search(name): x["light"] = 1
+        if corner == "snack" and (ZERO.search(name) or (cid == "drinks" and ZERO_DRINK.search(name))) and not NOT_ZERO.search(name): x["light"] = 1
         if FAMOUS.search(r["제조사명"]): x["fam"] = 2 if ICONIC.search(name) else 1
         out.append(x)
     return out
