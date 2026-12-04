@@ -359,5 +359,6 @@ if __name__ == "__main__":
     if BASE_URL:
         write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f"<url><loc>{BASE_URL}{u}</loc><lastmod>{today}</lastmod></url>" for u in urls) + "</urlset>")
         write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {BASE_URL}/sitemap.xml\n")
+    write("ads.txt", "google.com, pub-9019870412571079, DIRECT, f08c47fec0942fa0\n")   # 구글 애드센스 판매자 확인
     write(".nojekyll", "")
     print("done", sum(t[3] for t in tops.values()), "items")
