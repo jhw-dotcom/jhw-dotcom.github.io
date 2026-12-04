@@ -129,6 +129,9 @@ def load():
             r[c] = str(r.get(c, "") or "").strip()
     return rows
 
+# 카테고리별 "한 개" 최대 무게. 넘으면 여러 개 묶음(예: 너구리컵 62g×6=372g)일 가능성이 커서 한 봉지 기준에서 뺌
+MAXW = {"ramen": 200, "snack": 300, "icecream": 500, "protein-bar": 100, "protein-drink": 500, "greek-yogurt": 500}
+
 def pick(rows, cat):
     cid, corner, _, _, _, _, mink, cond = cat
     seen, out = set(), []
@@ -138,7 +141,7 @@ def pick(rows, cat):
         x = {k: num(r.get(src)) for k, src in NUM.items()}
         if not x["kcal"] or x["kcal"] < max(mink, 0.1) or x["p"] is None: continue
         w = weight(r)
-        if w: x["w"] = w
+        if w and w <= MAXW.get(cid, 600): x["w"] = w
         if not plausible(x, name): continue
         # 과자·빵인데 100g당 200kcal 미만이면 1회분 숫자를 100g 칸에 잘못 넣은 경우가 많음
         # (가벼운 버전, 젤리·푸딩·양갱처럼 원래 가벼운 제품은 예외)
@@ -154,6 +157,9 @@ def pick(rows, cat):
     return out
 
 E = html.escape
+# JS가 바뀌면 주소 뒤 ?v= 가 바뀌어서 브라우저가 옛날 파일을 쓰지 않게 함
+import hashlib
+VER = hashlib.md5(b"".join(open(os.path.join(ROOT, "scripts", f), "rb").read() for f in ("app.js", "home.js"))).hexdigest()[:8]
 def f1(v): return "-" if v is None else f"{v:,.1f}".rstrip("0").rstrip(".")
 
 CSS = open(os.path.join(ROOT, "scripts", "style.css"), encoding="utf-8").read()
@@ -248,7 +254,7 @@ def cat_page(cat, items, all_cats):
 {cp_box(cid, label)}<div id="list" class="list">{"".join(card(i + 1, x, dsort, mode, base) for i, x in enumerate(first[:30]))}</div>
 <button class="more" id="more"{" hidden" if len(first) <= 30 else ""}>더 보기</button>{cp_box(cid, label)}
 <p class="note">"익숙한 브랜드 먼저"는 많이 알려진 식품 회사 제품을 앞에 보여주는 정렬이에요(판매량 순위가 아니에요). 막대는 열량 중 탄수화물·단백질·지방의 비율이에요(1g당 4·4·9kcal).{" '가벼운 버전'은 이름에 저당·제로·곤약 등이 들어간 제품이에요. 맛 평가는 아니에요." if corner == "snack" else ""}</p></div></div>"""
-    script = f'<script>window.CAT={json.dumps({"id": cid, "u": base_u, "sort": dsort, "base": base, "mode": mode, "rice": RICE, "minw": MINW}, ensure_ascii=False)}</script><script src="/app.js" defer></script>'
+    script = f'<script>window.CAT={json.dumps({"id": cid, "u": base_u, "sort": dsort, "base": base, "mode": mode, "rice": RICE, "minw": MINW}, ensure_ascii=False)}</script><script src="/app.js?v={VER}" defer></script>'
     return shell(f"{title} | {SITE_NAME}", desc, f"/{cid}/", body, script, current=cid)
 
 def home(all_cats, tops):
@@ -314,6 +320,7 @@ if __name__ == "__main__":
                 tops[cat[0]] = (x, f'{x["u"]}당 단백질 {f1(x["p"])}g', "단백질 1위", len(items))
         print(f"{cat[0]:16s} {len(items):6d}")
     homepage.LINKS = COUPANG_LINKS
+    homepage.VER = VER
     write("index.html", homepage.render(SITE_NAME, CATS, CORNERS, all_items, ranks, RICE, shell))
     write("search.json", homepage.search_index(all_items))
     shutil.copy(os.path.join(ROOT, "scripts", "home.js"), os.path.join(OUT, "home.js"))
