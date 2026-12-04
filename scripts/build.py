@@ -134,10 +134,16 @@ MAXW = {"ramen": 200, "snack": 300, "icecream": 500, "protein-bar": 100, "protei
 
 def pick(rows, cat):
     cid, corner, _, _, _, _, mink, cond = cat
-    seen, out = set(), []
+    seen, out = {}, []   # 같은 이름이 여러 번 나오면(낱개·묶음) 가장 가벼운 포장 하나만 남김
     for r in rows:
         name = r["식품명"]
-        if not name or name in seen or not cond(r) or BULK.search(name): continue
+        if not name or not cond(r) or BULK.search(name): continue
+        if name in seen:
+            old, w0 = seen[name], weight(r)
+            if w0 and w0 <= MAXW.get(cid, 600) and (not old.get("w") or w0 < old["w"]) and r["영양성분함량기준량"] == old["u"]:
+                kc = num(r.get(NUM["kcal"]))
+                if kc and old["kcal"] and abs(kc - old["kcal"]) / old["kcal"] < 0.15: old["w"] = w0   # 같은 제품(100g당 열량 비슷)일 때만
+            continue
         x = {k: num(r.get(src)) for k, src in NUM.items()}
         if not x["kcal"] or x["kcal"] < max(mink, 0.1) or x["p"] is None: continue
         w = weight(r)
@@ -148,7 +154,7 @@ def pick(rows, cat):
         if cid in ("snack", "bakery"):
             if r["영양성분함량기준량"] != "100g": continue
             if x["kcal"] < 200 and not LIGHT.search(name) and not has(name, "젤리|푸딩|양갱|곤약"): continue
-        seen.add(name)
+        seen[name] = x
         x.update(name=name, maker=re.sub(r"\s*(제?\d*공장|기업도시점|부산센터)$", "", r["제조사명"]), u=r["영양성분함량기준량"])
         x["p100"] = round(x["p"] / x["kcal"] * 100, 1)
         if corner == "snack" and LIGHT.search(name): x["light"] = 1
