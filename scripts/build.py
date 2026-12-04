@@ -232,7 +232,7 @@ def shell(title, desc, path, body, script="", current=None):
 <nav class="chips in" aria-label="카테고리">{chips}</nav></header>
 <main>{body}</main>
 <footer class="foot"><div class="in">출처: 식품의약품안전처, 「전국통합식품영양성분정보(가공식품) 표준데이터」, <a href="https://www.data.go.kr/data/15100066/standard.do">공공데이터포털</a> (저작자표시 CC BY). 원본 데이터를 걸러내고 정렬해서 보여줘요. 데이터 기준일 {E(DATE)}.<br>
-러닝 시간은 체중 60kg인 사람이 시속 8km로 가볍게 달릴 때(1분에 약 {RICE}kcal)로 어림한 값이에요. 몸무게·속도에 따라 달라요. 실제 포장 표시와 다를 수 있으니 구매 전 제품 정보를 확인하세요. 일반 정보이며 의학적 조언이 아니에요. · <a href="/about/">사이트 소개·오류 신고</a></div></footer>
+러닝 시간은 체중 60kg인 사람이 시속 8km로 가볍게 달릴 때(1분에 약 {RICE}kcal)로 어림한 값이에요. 몸무게·속도에 따라 달라요. 실제 포장 표시와 다를 수 있으니 구매 전 제품 정보를 확인하세요. 일반 정보이며 의학적 조언이 아니에요. <br><a href="/about/">사이트 소개</a> · <a href="/about/#contact">문의·오류 신고</a> · <a href="/privacy/">개인정보처리방침</a></div></footer>
 {script}</body></html>"""
 
 def side_nav(current):
@@ -291,11 +291,32 @@ def home(all_cats, tops):
         secs += f'<section class="in sec" id="{cn}"><h2>{E(cl)}</h2><p class="lead">{lead}</p><div class="cards">{cards}</div></section>'
     return shell(f"{SITE_NAME} - 간식 한 봉지 칼로리 비교", "과자, 아이스크림, 라면 한 봉지 다 먹으면 몇 kcal? 식약처 데이터로 간식과 다이어트 식품의 칼로리·탄단지를 비교해요.", "/", hero + secs)
 
+MAIL = os.environ.get("CONTACT_EMAIL") or "bongcal.help@gmail.com"
+
 def about():
-    mail = os.environ.get("CONTACT_EMAIL", "")
-    contact = f'오류를 발견하면 <a href="mailto:{E(mail)}">{E(mail)}</a>으로 알려 주세요.' if mail else "오류 신고 창구는 준비 중이에요."
-    body = f'<section class="hero sm"><div class="in"><h1>사이트 소개</h1><p class="lead">한 봉지 다 먹으면?은 식품의약품안전처가 공개한 가공식품 영양성분 데이터를 걸러내고 정렬해서 보여주는 비교 사이트예요. 매달 데이터를 새로 받아 자동으로 업데이트해요.</p></div></section><div class="in"><p>제품 판매나 효능을 보장하지 않으며, 숫자는 원본 데이터 기준이에요. {contact}</p></div>'
-    return shell(f"사이트 소개 | {SITE_NAME}", "한 봉지 다 먹으면? 사이트 소개와 데이터 출처", "/about/", body)
+    m = E(MAIL)
+    body = f"""<section class="hero sm"><div class="in"><h1>사이트 소개</h1><p class="lead">한 봉지 다 먹으면?은 식품의약품안전처가 공개한 가공식품 영양성분 데이터를 걸러내고 정렬해서, 과자·아이스크림·라면 같은 간식과 닭가슴살·단백질바 같은 다이어트 식품을 숫자로 비교해 보여주는 사이트예요.</p></div></section>
+<div class="in doc"><h2>무엇을 보여주나요</h2><ul><li>포장 하나를 다 먹었을 때의 열량과 탄수화물·단백질·지방·당류·나트륨</li><li>같은 종류끼리 칼로리 낮은 순, 단백질 많은 순 비교</li><li>그 열량을 쓰려면 러닝을 몇 분 해야 하는지 (체중 60kg, 시속 8km 기준 어림값)</li></ul>
+<h2>데이터는 어디서 오나요</h2><p>식품의약품안전처 「전국통합식품영양성분정보(가공식품) 표준데이터」(공공데이터포털, 저작자표시 CC BY)를 매달 새로 받아 자동으로 업데이트해요. 원본에 있는 명백한 오류(열량과 성분이 맞지 않는 값, 여러 개 묶음 무게 등)는 규칙을 정해 걸러내지만, 모든 오류를 잡지는 못해요. 구매 전에는 제품 포장의 영양정보를 확인해 주세요.</p>
+<h2>주의할 점</h2><p>이 사이트는 일반 정보를 제공하며 의학적·영양학적 조언이 아니에요. 특정 제품의 효능이나 체중 감량 효과를 보장하지 않아요. "익숙한 브랜드 먼저" 정렬은 판매량 순위가 아니에요.</p>
+<h2>수익과 광고</h2><p>이 사이트의 일부 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 광고가 게재될 수 있어요. 수수료나 광고는 순위와 숫자에 영향을 주지 않아요.</p>
+<h2 id="contact">문의·오류 신고</h2><p>숫자가 이상하거나 제품 정보가 틀린 것을 발견하면 <a href="mailto:{m}">{m}</a>으로 제품 이름과 함께 알려 주세요. 확인 후 고칠게요.</p>
+<p><a href="/privacy/">개인정보처리방침</a></p></div>"""
+    return shell(f"사이트 소개 | {SITE_NAME}", "한 봉지 다 먹으면? 사이트 소개, 데이터 출처, 문의", "/about/", body)
+
+def privacy():
+    m = E(MAIL)
+    body = f"""<section class="hero sm"><div class="in"><h1>개인정보처리방침</h1><p class="lead">시행일: 2026년 12월 4일</p></div></section>
+<div class="in doc"><p>한 봉지 다 먹으면?(bongcal.com, 이하 "사이트")은 이용자의 개인정보를 소중히 여기며 「개인정보 보호법」 등 관련 법령을 지킵니다.</p>
+<h2>1. 수집하는 개인정보</h2><p>사이트에는 회원가입이나 입력 양식이 없어 이름·전화번호 같은 개인정보를 직접 수집하지 않아요. 이용자가 이메일로 문의하는 경우에만 보낸 사람의 이메일 주소와 문의 내용을 받게 돼요.</p>
+<h2>2. 이용 목적과 보유 기간</h2><p>문의 메일은 답변과 오류 수정에만 사용하고, 처리가 끝나면 지체 없이, 늦어도 1년 안에 삭제해요. 법령에 따로 보관 의무가 있으면 그 기간 동안 보관해요.</p>
+<h2>3. 자동으로 수집될 수 있는 정보</h2><ul><li><b>호스팅:</b> 사이트는 GitHub Pages(GitHub, Inc.)에서 운영되며, GitHub는 보안과 서비스 운영을 위해 접속 IP 주소 등을 기록할 수 있어요.</li><li><b>글꼴:</b> 화면 글꼴을 Google Fonts에서 불러오기 때문에 Google에 접속 IP 주소 등이 전달될 수 있어요.</li><li><b>쿠팡 파트너스:</b> 쿠팡 링크를 누르면 쿠팡이 수수료 정산을 위해 쿠키를 사용해요. 이 정보는 쿠팡의 개인정보처리방침에 따라 처리돼요.</li></ul>
+<h2>4. 광고와 쿠키</h2><p>사이트에 광고(Google 애드센스)가 게재되는 경우, Google을 포함한 제3자 공급업체는 쿠키를 사용해 이용자의 이전 방문 기록을 바탕으로 광고를 게재해요. Google은 광고 쿠키를 사용해 이용자가 이 사이트나 다른 사이트를 방문한 기록을 바탕으로 광고를 보여줄 수 있어요. 이용자는 <a href="https://adssettings.google.com" rel="nofollow">Google 광고 설정</a>에서 맞춤 광고를 끌 수 있고, 자세한 내용은 <a href="https://policies.google.com/technologies/ads" rel="nofollow">Google 광고 정책</a>에서 볼 수 있어요. 브라우저 설정에서 쿠키 저장을 거부할 수도 있어요.</p>
+<h2>5. 제3자 제공</h2><p>이용자의 개인정보를 다른 사람이나 회사에 제공하지 않아요. 다만 법령에 따라 요청이 있는 경우는 예외예요.</p>
+<h2>6. 이용자의 권리</h2><p>이용자는 언제든지 자신의 문의 메일 등 개인정보의 열람·정정·삭제를 요청할 수 있어요. 아래 이메일로 요청하면 지체 없이 처리할게요.</p>
+<h2>7. 개인정보 보호 담당</h2><p>사이트 운영자 · 이메일 <a href="mailto:{m}">{m}</a></p>
+<h2>8. 방침 변경</h2><p>이 방침이 바뀌면 이 페이지에 시행일과 함께 알려 드려요.</p></div>"""
+    return shell(f"개인정보처리방침 | {SITE_NAME}", "한 봉지 다 먹으면? 개인정보처리방침", "/privacy/", body)
 
 def write(path, text):
     full = os.path.join(OUT, path)
@@ -306,7 +327,7 @@ if __name__ == "__main__":
     rows = load()
     DATE = max((str(r.get("데이터기준일자", "")) for r in rows), default="")
     if os.path.isdir(OUT): shutil.rmtree(OUT)
-    tops, urls, all_items, ranks = {}, ["/", "/about/"], {}, {}
+    tops, urls, all_items, ranks = {}, ["/", "/about/", "/privacy/"], {}, {}
     for cat in CATS:
         items = pick(rows, cat)
         all_items[cat[0]] = items
@@ -331,6 +352,7 @@ if __name__ == "__main__":
     write("search.json", homepage.search_index(all_items))
     shutil.copy(os.path.join(ROOT, "scripts", "home.js"), os.path.join(OUT, "home.js"))
     write("about/index.html", about())
+    write("privacy/index.html", privacy())
     shutil.copy(os.path.join(ROOT, "scripts", "app.js"), os.path.join(OUT, "app.js"))
     today = datetime.date.today().isoformat()
     if BASE_URL:
