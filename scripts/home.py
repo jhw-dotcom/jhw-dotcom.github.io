@@ -128,7 +128,7 @@ def render(site_name, cats, corners, all_items, ranks, rice, shell):
             what = "한 봉지 칼로리 낮은 순" if metric == "kcal" else "단백질 많은 순"
             rows += (f'<div class="shelf"><div class="sh"><h3>{E(c[2])} <span>{what}</span></h3><span class="sl2">{cpl(c[0])}<a href="/{c[0]}/">전체 보기</a></span></div>'
                      f'<div class="row">{minis}</div></div>')
-        lead = "익숙한 브랜드 제품 중에서 가벼운 순서로 골랐어요." if cn == "snack" else "익숙한 브랜드 제품 중에서 단백질이 많은 순서예요."
+        lead = "익숙한 브랜드 제품 중에서 가벼운 순서로 골랐어요." if cn == "snack" else "브랜드 상관없이 단백질이 많은 순서예요."
         shelves += f'<section class="in sec" id="{cn}"><h2>{E(cl)} TOP 5</h2><p class="lead">{lead}</p>{rows}</section>'
 
     script = f'<script src="/home.js?v={VER}" defer></script>'

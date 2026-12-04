@@ -253,9 +253,11 @@ def cat_page(cat, items, all_cats):
     cid, corner, label, title, desc, dsort = cat[:6]
     mode = MODE[corner]
     base_u = max(set(x["u"] for x in items), key=[x["u"] for x in items].count)
-    base, dsort = dsort, "fam"   # 처음엔 익숙한 브랜드 먼저, 그 안에서 칼로리(간식)·단백질(다이어트) 순
+    # 간식: 처음엔 익숙한 브랜드 먼저(그 안에서 칼로리 낮은 순). 다이어트 식품: 브랜드 상관없이 숫자 순 (사용자 결정 2026-12-04)
+    base = dsort
+    if corner == "snack": dsort = "fam"
     first = sort_items(items, dsort, mode, base)
-    opts = "".join(f'<option value="{k}"{" selected" if k == dsort else ""}>{l}</option>' for k, l in SORTS)
+    opts = "".join(f'<option value="{k}"{" selected" if k == dsort else ""}>{l}</option>' for k, l in SORTS if corner == "snack" or k != "fam")
     note = NOTES.get(cid, "")
     nbag = sum(1 for x in items if x.get("w", 0) >= MINW)
     ask = f"{label}, 한 봉지 다 먹으면?" if corner == "snack" else f"{label}, 숫자로 고르기"
@@ -267,7 +269,7 @@ def cat_page(cat, items, all_cats):
 <div class="meta"><span id="cnt">{len(first):,}개 · 상위 {min(30, len(first))}개 표시</span><span class="lg"><span style="--k:var(--c)">탄수화물</span><span style="--k:var(--p)">단백질</span><span style="--k:var(--f)">지방</span></span></div>
 {cp_box(cid, label)}<div id="list" class="list">{"".join(card(i + 1, x, dsort, mode, base) for i, x in enumerate(first[:30]))}</div>
 <button class="more" id="more"{" hidden" if len(first) <= 30 else ""}>더 보기</button>{cp_box(cid, label)}
-<p class="note">"익숙한 브랜드 먼저"는 많이 알려진 식품 회사 제품을 앞에 보여주는 정렬이에요(판매량 순위가 아니에요). 막대는 열량 중 탄수화물·단백질·지방의 비율이에요(1g당 4·4·9kcal).{" '제로·저당'은 제품 이름에 제로·저당·무설탕 등이 들어간 제품이에요. 이름 기준이라 칼로리가 낮다는 뜻은 아니에요." if corner == "snack" else ""}</p></div></div>"""
+<p class="note">{'"익숙한 브랜드 먼저"는 많이 알려진 식품 회사 제품을 앞에 보여주는 정렬이에요(판매량 순위가 아니에요). ' if corner == "snack" else ""}막대는 열량 중 탄수화물·단백질·지방의 비율이에요(1g당 4·4·9kcal).{" '제로·저당'은 제품 이름에 제로·저당·무설탕 등이 들어간 제품이에요. 이름 기준이라 칼로리가 낮다는 뜻은 아니에요." if corner == "snack" else ""}</p></div></div>"""
     script = f'<script>window.CAT={json.dumps({"id": cid, "u": base_u, "sort": dsort, "base": base, "mode": mode, "rice": RICE, "minw": MINW}, ensure_ascii=False)}</script><script src="/app.js?v={VER}" defer></script>'
     return shell(f"{title} | {SITE_NAME}", desc, f"/{cid}/", body, script, current=cid)
 
@@ -340,7 +342,8 @@ if __name__ == "__main__":
         items = pick(rows, cat)
         all_items[cat[0]] = items
         m, base = MODE[cat[1]], cat[5]
-        ranks[cat[0]] = ([x for x in sort_items(items, "fam", m, base) if x.get("fam")][:5], base, m)
+        top = [x for x in sort_items(items, "fam", m, base) if x.get("fam")] if cat[1] == "snack" else sort_items(items, base, m)
+        ranks[cat[0]] = (top[:5], base, m)
         write(f"{cat[0]}/index.html", cat_page(cat, items, CATS))
         write(f"{cat[0]}/data.json", json.dumps(items, ensure_ascii=False, separators=(",", ":")))
         urls.append(f"/{cat[0]}/")
