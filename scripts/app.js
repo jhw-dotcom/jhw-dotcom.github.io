@@ -1,3 +1,4 @@
+const runT = (m) => { m = Math.max(1, Math.round(m)); const h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h}시간 ${r}분` : `${h}시간`) : `${m}분`; };
 // 카테고리 페이지: 한 봉지/100g 기준 전환, 정렬, 검색, 더 보기
 // (첫 30개는 HTML에 이미 들어 있어 검색엔진도 읽을 수 있음. 바꿀 때만 data.json을 받아옴)
 {
@@ -18,7 +19,7 @@
     const c = (x.carb || 0) * 4, p = x.p * 4, f = (x.fat || 0) * 9, t = c + p + f || 1, pc = v => (v / t * 100).toFixed(1);
     const unit = x.u.replace('100', '');
     let bag = '';
-    if (x.w) { const kw = x.kcal * x.w / 100; bag = `<p class="bag">한 봉지(${f1(x.w)}${unit}) 다 먹으면 <b>${f1(kw)}kcal</b><span>밥 ${(kw / C.rice).toFixed(1)}공기</span></p>`; }
+    if (x.w) { const kw = x.kcal * x.w / 100; bag = `<p class="bag">한 봉지(${f1(x.w)}${unit}) 다 먹으면 <b>${f1(kw)}kcal</b><span>러닝 ${runT(kw / C.rice)}</span></p>`; }
     const basis = m === 'bag' ? `한 봉지(${f1(x.w)}${unit})` : x.u;
     const st = [['kcal', '열량', 'kcal'], ['carb', '탄수', 'g'], ['p', '단백질', 'g'], ['fat', '지방', 'g'], ['sugar', '당류', 'g'], ['na', '나트륨', 'mg']].map(([k, l, u]) => `${l} ${f1(val(x, k))}${u}`).join(' · ');
     return `<article class="it${i < 3 ? ' top' : ''}"><div class="rk">${i + 1}</div><div class="bd">`

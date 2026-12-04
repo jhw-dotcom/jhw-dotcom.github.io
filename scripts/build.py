@@ -157,7 +157,7 @@ E = html.escape
 def f1(v): return "-" if v is None else f"{v:,.1f}".rstrip("0").rstrip(".")
 
 CSS = open(os.path.join(ROOT, "scripts", "style.css"), encoding="utf-8").read()
-RICE = 300   # 밥 한 공기 약 300kcal (비교용 어림값)
+RICE = 8.7   # 러닝 1분 약 8.7kcal (체중 60kg, 시속 8km 가볍게 달리기, MET 8.3 기준 어림값). 변수 이름은 예전(밥) 그대로
 MINW = 20    # 한 봉지 순위에서는 20g(ml) 미만 시식용·낱개 포장은 빼기
 
 # 기본 보기: 간식 코너는 "한 봉지 기준", 다이어트 코너는 "100g 기준"
@@ -188,7 +188,7 @@ def card(i, x, s, mode, base="kcal"):
     bag = ""
     if x.get("w"):
         kw = x["kcal"] * x["w"] / 100
-        bag = f'<p class="bag">한 봉지({f1(x["w"])}{unit}) 다 먹으면 <b>{f1(kw)}kcal</b><span>밥 {kw / RICE:.1f}공기</span></p>'
+        bag = f'<p class="bag">한 봉지({f1(x["w"])}{unit}) 다 먹으면 <b>{f1(kw)}kcal</b><span>러닝 {run_t(kw, RICE)}</span></p>'
     basis = f'한 봉지({f1(x["w"])}{unit})' if mode == "bag" else x["u"]
     lab = {"kcal": "kcal", "p": "단백질 g", "p100": "100kcal당 단백질 g", "carb": "탄수화물 g", "fat": "지방 g", "sugar": "당류 g", "na": "나트륨 mg"}[s]
     st = " · ".join(f"{l} {f1(val(x, k, mode))}{u}" for k, l, u in (("kcal", "열량", "kcal"), ("carb", "탄수", "g"), ("p", "단백질", "g"), ("fat", "지방", "g"), ("sugar", "당류", "g"), ("na", "나트륨", "mg")))
@@ -198,6 +198,10 @@ def card(i, x, s, mode, base="kcal"):
             f'<div class="mac" role="img" aria-label="열량 구성 탄수화물 {round(c/t*100)}%, 단백질 {round(p/t*100)}%, 지방 {round(f/t*100)}%"><i style="width:{pc(c)}%;background:var(--c)"></i><i style="width:{pc(p)}%;background:var(--p)"></i><i style="width:{pc(f)}%;background:var(--f)"></i></div>'
             f'<p class="st">{E(basis)} 기준 · {st}</p></div>'
             f'<div class="big"><b>{f1(val(x, s, mode))}</b><small>{lab}</small></div></article>')
+
+def run_t(kw, per):
+    m = max(1, round(kw / per))
+    return f"{m // 60}시간 {m % 60}분" if m >= 60 and m % 60 else (f"{m // 60}시간" if m >= 60 else f"{m}분")
 
 def shell(title, desc, path, body, script="", current=None):
     canon = f'<link rel="canonical" href="{BASE_URL}{path}">' if BASE_URL else ""
@@ -216,7 +220,7 @@ def shell(title, desc, path, body, script="", current=None):
 <nav class="chips in" aria-label="카테고리">{chips}</nav></header>
 <main>{body}</main>
 <footer class="foot"><div class="in">출처: 식품의약품안전처, 「전국통합식품영양성분정보(가공식품) 표준데이터」, <a href="https://www.data.go.kr/data/15100066/standard.do">공공데이터포털</a> (저작자표시 CC BY). 원본 데이터를 걸러내고 정렬해서 보여줘요. 데이터 기준일 {E(DATE)}.<br>
-밥 한 공기는 약 {RICE}kcal로 어림한 비교값이에요. 실제 포장 표시와 다를 수 있으니 구매 전 제품 정보를 확인하세요. 일반 정보이며 의학적 조언이 아니에요. · <a href="/about/">사이트 소개·오류 신고</a></div></footer>
+러닝 시간은 체중 60kg인 사람이 시속 8km로 가볍게 달릴 때(1분에 약 {RICE}kcal)로 어림한 값이에요. 몸무게·속도에 따라 달라요. 실제 포장 표시와 다를 수 있으니 구매 전 제품 정보를 확인하세요. 일반 정보이며 의학적 조언이 아니에요. · <a href="/about/">사이트 소개·오류 신고</a></div></footer>
 {script}</body></html>"""
 
 def side_nav(current):

@@ -1,3 +1,4 @@
+const runT = (m) => { m = Math.max(1, Math.round(m)); const h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h}시간 ${r}분` : `${h}시간`) : `${m}분`; };
 // 홈 화면: 전체 제품 검색 (검색창을 처음 쓸 때만 search.json을 받아옴)
 {
   const $ = id => document.getElementById(id);
@@ -39,7 +40,7 @@
     const pool = (fresh.length >= N ? fresh : P).slice();
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
     const pick = pool.slice(0, N); last = pick.map(p => p[0]);
-    el.innerHTML = pick.map(([n, c, kw, w, u, r]) => `<a class="fact" href="/${c}/?q=${encodeURIComponent(n)}"><p class="fn">${esc(n)}</p><p class="fv">${f1(kw)}<small>kcal</small></p><p class="fb">한 봉지 ${f1(w)}${esc(u)} · 밥 ${r.toFixed(1)}공기</p></a>`).join('');
+    el.innerHTML = pick.map(([n, c, kw, w, u, r]) => `<a class="fact" href="/${c}/?q=${encodeURIComponent(n)}"><p class="fn">${esc(n)}</p><p class="fv">${f1(kw)}<small>kcal</small></p><p class="fb">한 봉지 ${f1(w)}${esc(u)} · 러닝 ${runT(r)}</p></a>`).join('');
   }
   shuffle();
   if (btn) btn.addEventListener('click', () => { shuffle(); btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); });

@@ -55,9 +55,13 @@ def facts(all_items, rice):
         out.append((x, c, kw, kw / rice))
     return out
 
+def run_t(kw, per):
+    m = max(1, round(kw / per))
+    return f"{m // 60}시간 {m % 60}분" if m >= 60 and m % 60 else (f"{m // 60}시간" if m >= 60 else f"{m}분")
+
 def fact_card(x, c, kw, r):
     return (f'<a class="fact" href="/{c}/?q={E(x["name"])}"><p class="fn">{E(x["name"])}</p><p class="fv">{f1(kw)}<small>kcal</small></p>'
-            f'<p class="fb">한 봉지 {f1(x["w"])}{x["u"].replace("100", "")} · 밥 {r:.1f}공기</p></a>')
+            f'<p class="fb">한 봉지 {f1(x["w"])}{x["u"].replace("100", "")} · 러닝 {run_t(r, 1)}</p></a>')
 
 def mini(i, x, metric, mode):
     unit = x["u"].replace("100", "")
