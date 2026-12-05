@@ -23,7 +23,7 @@ const runT = (m) => { m = Math.max(1, Math.round(m)); const h = Math.floor(m / 6
     const basis = m === 'bag' ? `한 봉지(${f1(x.w)}${unit})` : x.u;
     const st = [['kcal', '열량', 'kcal'], ['carb', '탄수', 'g'], ['p', '단백질', 'g'], ['fat', '지방', 'g'], ['sugar', '당류', 'g'], ['na', '나트륨', 'mg']].map(([k, l, u]) => `${l} ${f1(val(x, k))}${u}`).join(' · ');
     return `<article class="it${i < 3 ? ' top' : ''}"><div class="rk">${i + 1}</div><div class="bd">`
-      + `<h3 class="nm">${esc(x.name)}${x.light ? '<span class="badge">제로·저당</span>' : ''}</h3><p class="mk">${esc(x.maker)}</p>${bag}`
+      + `<h3 class="nm">${x.pid ? `<a href="/p/${x.pid}/">${esc(x.name)}</a>` : esc(x.name)}${x.light ? '<span class="badge">제로·저당</span>' : ''}</h3><p class="mk">${esc(x.maker)}</p>${bag}`
       + `<div class="mac" role="img" aria-label="열량 구성 탄수화물 ${Math.round(c / t * 100)}%, 단백질 ${Math.round(p / t * 100)}%, 지방 ${Math.round(f / t * 100)}%"><i style="width:${pc(c)}%;background:var(--c)"></i><i style="width:${pc(p)}%;background:var(--p)"></i><i style="width:${pc(f)}%;background:var(--f)"></i></div>`
       + `<p class="st">${esc(basis)} 기준 · ${st}</p></div><div class="big"><b>${f1(val(x, metric()))}</b><small>${LAB[metric()]}</small></div></article>`;
   }

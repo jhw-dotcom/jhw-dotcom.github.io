@@ -60,7 +60,8 @@ def run_t(kw, per):
     return f"{m // 60}시간 {m % 60}분" if m >= 60 and m % 60 else (f"{m // 60}시간" if m >= 60 else f"{m}분")
 
 def fact_card(x, c, kw, r):
-    return (f'<a class="fact" href="/{c}/?q={E(x["name"])}"><p class="fn">{E(x["name"])}</p><p class="fv">{f1(kw)}<small>kcal</small></p>'
+    href = f'/p/{x["pid"]}/' if x.get("pid") else f'/{c}/?q={E(x["name"])}'
+    return (f'<a class="fact" href="{href}"><p class="fn">{E(x["name"])}</p><p class="fv">{f1(kw)}<small>kcal</small></p>'
             f'<p class="fb">한 봉지 {f1(x["w"])}{x["u"].replace("100", "")} · 러닝 {run_t(r, 1)}</p></a>')
 
 def mini(i, x, metric, mode):
@@ -69,6 +70,10 @@ def mini(i, x, metric, mode):
         main, sub = f'{f1(x["kcal"] * x["w"] / 100)}<small>kcal</small>', f'한 봉지 {f1(x["w"])}{unit}'
     else:
         main, sub = f'{f1(x["p"])}<small>g</small>', f'{x["u"]}당 단백질'
+    href = f'/p/{x["pid"]}/' if x.get("pid") else ""
+    if href:
+        return (f'<a class="mini" href="{href}"><span class="mr{" t" if i <= 3 else ""}">{i}</span><p class="mn">{E(x["name"])}</p>'
+                f'<p class="mm">{E(x["maker"])}</p><p class="mv">{main}</p><p class="ms">{E(sub)}</p></a>')
     return (f'<div class="mini"><span class="mr{" t" if i <= 3 else ""}">{i}</span><p class="mn">{E(x["name"])}</p>'
             f'<p class="mm">{E(x["maker"])}</p><p class="mv">{main}</p><p class="ms">{E(sub)}</p></div>')
 
@@ -110,7 +115,7 @@ def render(site_name, cats, corners, all_items, ranks, rice, shell):
     fact_html = ""
     if fs:
         cards = "".join(fact_card(*f) for f in fs[:SHOW])
-        pool = json.dumps([[x["name"], c, round(kw, 1), x["w"], x["u"].replace("100", ""), round(r, 1)] for x, c, kw, r in fs], ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+        pool = json.dumps([[x["name"], c, round(kw, 1), x["w"], x["u"].replace("100", ""), round(r, 1), x.get("pid", "")] for x, c, kw, r in fs], ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
         fact_html = (f'<section class="in sec"><div class="fh"><h2>다 먹으면 이만큼</h2><button type="button" class="rf" id="refresh" aria-label="다른 간식 보기">'
                      f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>다른 간식</button></div>'
                      f'<p class="lead">누구나 아는 그 간식, 한 봉지 다 먹으면 이 정도예요.</p><div class="facts" id="facts">{cards}</div>'
@@ -141,5 +146,5 @@ def search_index(all_items):
     rows = []
     for c, items in all_items.items():
         for x in items:
-            rows.append([x["name"], c, round(x["kcal"] * x["w"] / 100) if x.get("w") else None, x["kcal"], x["u"], x.get("fam", 0)])
+            rows.append([x["name"], c, round(x["kcal"] * x["w"] / 100) if x.get("w") else None, x["kcal"], x["u"], x.get("fam", 0), x.get("pid", "")])
     return json.dumps(rows, ensure_ascii=False, separators=(",", ":"))

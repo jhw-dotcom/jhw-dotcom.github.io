@@ -179,3 +179,25 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 /* 소개·개인정보처리방침 같은 글 페이지 */
 .doc{max-width:760px;padding-top:8px;padding-bottom:40px;line-height:1.75}
 .doc h2{font-size:19px;margin:28px 0 8px}.doc ul{padding-left:20px}.doc li{margin:4px 0}.doc a{color:var(--hot)}
+
+/* 제품 페이지 */
+.nm a,.mini a{color:inherit;text-decoration:none}.nm a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+a.mini{color:inherit;text-decoration:none}a.mini:hover .mn{text-decoration:underline}
+.crumb a{color:inherit;text-decoration:none;opacity:.85}.crumb a:hover{text-decoration:underline}
+.ph{font-size:clamp(30px,5.5vw,54px)!important;word-break:keep-all}
+.pwrap{max-width:820px;padding-top:22px;padding-bottom:40px}
+.pbox{background:var(--card);border:2px solid var(--ink,#1a1a1a);border-radius:20px;padding:22px 24px;box-shadow:0 4px 0 var(--ink,#1a1a1a)}
+.pk{margin:0;font-weight:700;opacity:.8}.pv{margin:4px 0;font-size:18px}.pv b{font-family:'Black Han Sans',sans-serif;font-size:clamp(46px,9vw,72px);color:var(--hot);margin-right:4px;font-weight:400}
+.pr{margin:4px 0;font-size:17px}.pr b{color:var(--hot)}
+.pbox .mac{max-width:none;height:10px;margin-top:14px}
+.lgx{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:8px 0 0}.lgx span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--k);margin-right:5px}
+.psec{margin-top:30px}.psec h2{font-size:21px;margin:0 0 10px}
+.nt{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15.5px}
+.nt th,.nt td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:right}.nt th[scope=row],.nt thead th:first-child{text-align:left}
+.nt thead th{background:var(--pill);font-size:14px}.nt tr:last-child th,.nt tr:last-child td{border-bottom:0}
+.small{font-size:13px;opacity:.7}
+.alts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:700px){.alts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.alt{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:inherit;text-decoration:none}
+.alt:hover{border-color:var(--hot)}.an{margin:0;font-weight:700;font-size:15px;line-height:1.3}.am{margin:2px 0 6px;font-size:12px;opacity:.65}
+.av{margin:0;font-family:'Black Han Sans',sans-serif;font-size:24px;color:var(--hot)}.av small{font-family:inherit;font-size:13px;margin-left:2px}.as{margin:0;font-size:12px;opacity:.7}

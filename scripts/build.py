@@ -8,6 +8,7 @@
 import gzip, json, os, re, html, shutil, datetime, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import home as homepage
+import product as prod
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data", "foods.json")
@@ -172,7 +173,7 @@ def pick(rows, cat):
 E = html.escape
 # JS가 바뀌면 주소 뒤 ?v= 가 바뀌어서 브라우저가 옛날 파일을 쓰지 않게 함
 import hashlib
-VER = hashlib.md5(b"".join(open(os.path.join(ROOT, "scripts", f), "rb").read() for f in ("app.js", "home.js"))).hexdigest()[:8]
+VER = hashlib.md5(b"".join(open(os.path.join(ROOT, "scripts", f), "rb").read() for f in ("app.js", "home.js", "style.css"))).hexdigest()[:8]
 def f1(v): return "-" if v is None else f"{v:,.1f}".rstrip("0").rstrip(".")
 
 CSS = open(os.path.join(ROOT, "scripts", "style.css"), encoding="utf-8").read()
@@ -212,8 +213,9 @@ def card(i, x, s, mode, base="kcal"):
     lab = {"kcal": "kcal", "p": "단백질 g", "p100": "100kcal당 단백질 g", "carb": "탄수화물 g", "fat": "지방 g", "sugar": "당류 g", "na": "나트륨 mg"}[s]
     st = " · ".join(f"{l} {f1(val(x, k, mode))}{u}" for k, l, u in (("kcal", "열량", "kcal"), ("carb", "탄수", "g"), ("p", "단백질", "g"), ("fat", "지방", "g"), ("sugar", "당류", "g"), ("na", "나트륨", "mg")))
     badge = '<span class="badge">제로·저당</span>' if x.get("light") else ""
+    nm = f'<a href="/p/{x["pid"]}/">{E(x["name"])}</a>' if x.get("pid") else E(x["name"])
     return (f'<article class="it{" top" if i <= 3 else ""}"><div class="rk">{i}</div><div class="bd">'
-            f'<h3 class="nm">{E(x["name"])}{badge}</h3><p class="mk">{E(x["maker"])}</p>{bag}'
+            f'<h3 class="nm">{nm}{badge}</h3><p class="mk">{E(x["maker"])}</p>{bag}'
             f'<div class="mac" role="img" aria-label="열량 구성 탄수화물 {round(c/t*100)}%, 단백질 {round(p/t*100)}%, 지방 {round(f/t*100)}%"><i style="width:{pc(c)}%;background:var(--c)"></i><i style="width:{pc(p)}%;background:var(--p)"></i><i style="width:{pc(f)}%;background:var(--f)"></i></div>'
             f'<p class="st">{E(basis)} 기준 · {st}</p></div>'
             f'<div class="big"><b>{f1(val(x, s, mode))}</b><small>{lab}</small></div></article>')
@@ -235,7 +237,7 @@ def shell(title, desc, path, body, script="", current=None):
 <meta name="google-adsense-account" content="ca-pub-9019870412571079">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-<style>{CSS}</style></head><body>
+<link rel="stylesheet" href="/style.css?v={VER}"></head><body>
 {ad}<header class="bar"><div class="in hdr"><a class="logo" href="/">{BAG_SVG}<span>한 봉지 다 먹으면?</span></a><a class="ab" href="/about/">소개</a></div>
 <nav class="chips in" aria-label="카테고리">{chips}</nav></header>
 <main>{body}</main>
@@ -339,9 +341,18 @@ if __name__ == "__main__":
     if os.path.isdir(OUT): shutil.rmtree(OUT)
     tops, urls, all_items, ranks = {}, ["/", "/about/", "/privacy/"], {}, {}
     for cat in CATS:
-        items = pick(rows, cat)
-        all_items[cat[0]] = items
+        all_items[cat[0]] = pick(rows, cat)
+    prod.select(all_items, CATS, MINW)   # 익숙한 브랜드 제품마다 제품 페이지 주소(pid)를 붙임
+    npages = 0
+    for cat in CATS:
+        items = all_items[cat[0]]
         m, base = MODE[cat[1]], cat[5]
+        ctx = prod.context(items, cat[1], MINW)
+        for x in items:
+            if x.get("pid"):
+                write(f"p/{x['pid']}/index.html", prod.render(x, cat, ctx, RICE, shell, cp_box, CORNERS))
+                urls.append(f"/p/{x['pid']}/")
+                npages += 1
         top = [x for x in sort_items(items, "fam", m, base) if x.get("fam")] if cat[1] == "snack" else sort_items(items, base, m)
         ranks[cat[0]] = (top[:5], base, m)
         write(f"{cat[0]}/index.html", cat_page(cat, items, CATS))
@@ -365,10 +376,11 @@ if __name__ == "__main__":
     write("about/index.html", about())
     write("privacy/index.html", privacy())
     shutil.copy(os.path.join(ROOT, "scripts", "app.js"), os.path.join(OUT, "app.js"))
+    shutil.copy(os.path.join(ROOT, "scripts", "style.css"), os.path.join(OUT, "style.css"))
     today = datetime.date.today().isoformat()
     if BASE_URL:
         write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f"<url><loc>{BASE_URL}{u}</loc><lastmod>{today}</lastmod></url>" for u in urls) + "</urlset>")
         write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {BASE_URL}/sitemap.xml\n")
     write("ads.txt", "google.com, pub-9019870412571079, DIRECT, f08c47fec0942fa0\n")   # 구글 애드센스 판매자 확인
     write(".nojekyll", "")
-    print("done", sum(t[3] for t in tops.values()), "items")
+    print("done", sum(t[3] for t in tops.values()), "items,", npages, "product pages")

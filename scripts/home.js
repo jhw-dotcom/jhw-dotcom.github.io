@@ -17,7 +17,7 @@ const runT = (m) => { m = Math.max(1, Math.round(m)); const h = Math.floor(m / 6
       .sort((a, b) => (b[5] - a[5]) || (a[0].length - b[0].length)).slice(0, 12);
     box.innerHTML = hit.length ? hit.map(r => {
       const v = r[2] != null ? `한 봉지 <b>${f1(r[2])}kcal</b>` : `${esc(r[4])}당 <b>${f1(r[3])}kcal</b>`;
-      return `<a class="gi" href="/${r[1]}/?q=${encodeURIComponent(r[0])}"><span class="gn">${esc(r[0])}</span><span class="gc">${esc(NAME[r[1]] || '')}</span><span class="gv">${v}</span></a>`;
+      return `<a class="gi" href="${r[6] ? `/p/${r[6]}/` : `/${r[1]}/?q=${encodeURIComponent(r[0])}`}"><span class="gn">${esc(r[0])}</span><span class="gc">${esc(NAME[r[1]] || '')}</span><span class="gv">${v}</span></a>`;
     }).join('') + `<p class="gnote">${hit.length}개 표시 · 익숙한 브랜드 제품 먼저</p>`
       : '<p class="gnote">찾는 제품이 없어요. 다른 이름으로 검색해 보세요.</p>';
   }
@@ -40,7 +40,7 @@ const runT = (m) => { m = Math.max(1, Math.round(m)); const h = Math.floor(m / 6
     const pool = (fresh.length >= N ? fresh : P).slice();
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
     const pick = pool.slice(0, N); last = pick.map(p => p[0]);
-    el.innerHTML = pick.map(([n, c, kw, w, u, r]) => `<a class="fact" href="/${c}/?q=${encodeURIComponent(n)}"><p class="fn">${esc(n)}</p><p class="fv">${f1(kw)}<small>kcal</small></p><p class="fb">한 봉지 ${f1(w)}${esc(u)} · 러닝 ${runT(r)}</p></a>`).join('');
+    el.innerHTML = pick.map(([n, c, kw, w, u, r, id]) => `<a class="fact" href="${id ? `/p/${id}/` : `/${c}/?q=${encodeURIComponent(n)}`}"><p class="fn">${esc(n)}</p><p class="fv">${f1(kw)}<small>kcal</small></p><p class="fb">한 봉지 ${f1(w)}${esc(u)} · 러닝 ${runT(r)}</p></a>`).join('');
   }
   shuffle();
   if (btn) btn.addEventListener('click', () => { shuffle(); btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); });
