@@ -9,6 +9,7 @@ import gzip, json, os, re, html, shutil, datetime, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import home as homepage
 import product as prod
+import best as topicpages
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data", "foods.json")
@@ -245,7 +246,7 @@ def shell(title, desc, path, body, script="", current=None):
 <nav class="chips in" aria-label="카테고리">{chips}</nav></header>
 <main>{body}</main>
 <footer class="foot"><div class="in">출처: 식품의약품안전처, 「전국통합식품영양성분정보(가공식품) 표준데이터」, <a href="https://www.data.go.kr/data/15100066/standard.do">공공데이터포털</a> (저작자표시 CC BY). 원본 데이터를 걸러내고 정렬해서 보여줘요. 데이터 기준일 {E(DATE)}.<br>
-러닝 시간은 체중 60kg인 사람이 시속 8km로 가볍게 달릴 때(1분에 약 {RICE}kcal)로 어림한 값이에요. 몸무게·속도에 따라 달라요. 실제 포장 표시와 다를 수 있으니 구매 전 제품 정보를 확인하세요. 일반 정보이며 의학적 조언이 아니에요. <br><a href="/about/">사이트 소개</a> · <a href="/about/#contact">문의·오류 신고</a> · <a href="/privacy/">개인정보처리방침</a></div></footer>
+러닝 시간은 체중 60kg인 사람이 시속 8km로 가볍게 달릴 때(1분에 약 {RICE}kcal)로 어림한 값이에요. 몸무게·속도에 따라 달라요. 실제 포장 표시와 다를 수 있으니 구매 전 제품 정보를 확인하세요. 일반 정보이며 의학적 조언이 아니에요. <br><a href="/best/">주제별 순위</a> · <a href="/about/">사이트 소개</a> · <a href="/about/#contact">문의·오류 신고</a> · <a href="/privacy/">개인정보처리방침</a></div></footer>
 {script}</body></html>"""
 
 def side_nav(current):
@@ -372,6 +373,9 @@ if __name__ == "__main__":
                 tops[cat[0]] = (x, f'{x["u"]}당 단백질 {f1(x["p"])}g', "단백질 1위", len(items))
         print(f"{cat[0]:16s} {len(items):6d}")
     homepage.LINKS = COUPANG_LINKS
+    made = topicpages.build(all_items, CATS, RICE, shell, cp_box, write)   # 주제별 순위 페이지
+    urls += ["/best/"] + [f"/best/{m[0]}/" for m in made]
+    homepage.TOPICS = made
     homepage.VER = VER
     write("index.html", homepage.render(SITE_NAME, CATS, CORNERS, all_items, ranks, RICE, shell))
     write("search.json", homepage.search_index(all_items))

@@ -201,3 +201,18 @@ a.mini{color:inherit;text-decoration:none}a.mini:hover .mn{text-decoration:under
 .alt{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:inherit;text-decoration:none}
 .alt:hover{border-color:var(--hot)}.an{margin:0;font-weight:700;font-size:15px;line-height:1.3}.am{margin:2px 0 6px;font-size:12px;opacity:.65}
 .av{margin:0;font-family:'Black Han Sans',sans-serif;font-size:24px;color:var(--hot)}.av small{font-family:inherit;font-size:13px;margin-left:2px}.as{margin:0;font-size:12px;opacity:.7}
+
+/* 주제별 순위 */
+.tchips{display:flex;flex-wrap:wrap;gap:8px}.tchips a{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 15px;font-weight:700;font-size:15px;color:inherit;text-decoration:none}
+.tchips a:hover{border-color:var(--hot);color:var(--hot)}.tchips a.all{background:var(--ink,#1a1a1a);color:var(--sun);border-color:transparent}
+.blist{list-style:none;padding:0;margin:14px 0 0;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.br{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line)}.br:last-child{border-bottom:0}
+.bn{flex:none;width:32px;height:32px;border-radius:50%;background:var(--pill);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}.bn.t{background:var(--hot);color:#fff}
+.bm{min-width:0;flex:1;color:inherit;text-decoration:none}.bm b{display:block;font-size:16px;line-height:1.3}.bm small{display:block;font-size:12.5px;opacity:.6;margin-top:2px}.bm:hover b{text-decoration:underline}
+.bv{flex:none;text-align:right;font-family:'Black Han Sans',sans-serif;font-size:24px;color:var(--hot)}.bv small{font-family:inherit;font-size:12px;margin-left:2px}
+.bv .bs{display:block;font-family:'Noto Sans KR',sans-serif;font-size:12px;color:var(--sub);margin:2px 0 0;max-width:220px}
+@media(max-width:600px){.br{flex-wrap:wrap}.bv{width:100%;text-align:left;padding-left:46px}.bv .bs{max-width:none}}
+.tips{padding-left:20px;line-height:1.7}
+.hub{list-style:none;padding:0;display:grid;gap:10px}@media(min-width:700px){.hub{grid-template-columns:1fr 1fr}}
+.hub a{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;color:inherit;text-decoration:none}.hub a:hover{border-color:var(--hot)}
+.hub b{display:block;font-size:17px}.hub small{opacity:.6}

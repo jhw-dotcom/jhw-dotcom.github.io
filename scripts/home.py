@@ -78,6 +78,7 @@ def mini(i, x, metric, mode):
             f'<p class="mm">{E(x["maker"])}</p><p class="mv">{main}</p><p class="ms">{E(sub)}</p></div>')
 
 LINKS = {}
+TOPICS = []
 VER = ""
 
 def cpl(cid):
@@ -136,10 +137,14 @@ def render(site_name, cats, corners, all_items, ranks, rice, shell):
         lead = "익숙한 브랜드 제품 중에서 가벼운 순서로 골랐어요." if cn == "snack" else "브랜드 상관없이 단백질이 많은 순서예요."
         shelves += f'<section class="in sec" id="{cn}"><h2>{E(cl)} TOP 5</h2><p class="lead">{lead}</p>{rows}</section>'
 
+    topics = ""
+    if TOPICS:
+        topics = ('<section class="in sec"><h2>주제별 순위</h2><p class="lead">자주 찾는 질문을 숫자로 답했어요.</p><div class="tchips">'
+                  + "".join(f'<a href="/best/{s}/">{E(short)}</a>' for s, _, short, _ in TOPICS) + '<a href="/best/" class="all">전체 보기 →</a></div></section>')
     script = f'<script src="/home.js?v={VER}" defer></script>'
     return shell(f"{site_name} - 간식 한 봉지 칼로리 비교",
                  "과자, 아이스크림, 라면 한 봉지 다 먹으면 몇 kcal? 식약처 데이터로 간식과 다이어트 식품의 칼로리·탄단지를 비교해요.",
-                 "/", hero + icons + fact_html + shelves, script)
+                 "/", hero + icons + topics + fact_html + shelves, script)
 
 def search_index(all_items):
     """홈 검색용: [이름, 카테고리, 한 봉지 kcal, 100g kcal, 기준, 익숙한 브랜드]"""
