@@ -53,6 +53,8 @@ h1,h2,.logo span,.big b,.rk,.card b{font-family:"Black Han Sans","Noto Sans KR",
 .seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
 .seg button{font:inherit;font-size:15px;font-weight:700;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:var(--sub);cursor:pointer;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.zt{font:inherit;font-size:15px;font-weight:700;min-height:42px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--sub);cursor:pointer;white-space:nowrap}
+.zt[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#16130e}
 select,input{font:inherit;font-size:16px;height:46px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:0 12px}
 input{flex:1 1 180px}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}

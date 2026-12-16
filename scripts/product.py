@@ -11,7 +11,8 @@ def f1(v):
     return "-" if v is None else f"{v:,.1f}".rstrip("0").rstrip(".")
 
 def run_t(kw, per):
-    m = max(1, round(kw / per))
+    m = round(kw / per)
+    if m < 1: return "1분 미만"
     return f"{m // 60}시간 {m % 60}분" if m >= 60 and m % 60 else (f"{m // 60}시간" if m >= 60 else f"{m}분")
 
 def pid(cid, x):

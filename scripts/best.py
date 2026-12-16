@@ -11,14 +11,15 @@ def f1(v):
     return "-" if v is None else f"{v:,.1f}".rstrip("0").rstrip(".")
 
 def run_t(kw, per):
-    m = max(1, round(kw / per))
+    m = round(kw / per)
+    if m < 1: return "1분 미만"
     return f"{m // 60}시간 {m % 60}분" if m >= 60 and m % 60 else (f"{m // 60}시간" if m >= 60 else f"{m}분")
 
 def bag(x, k):
     return x[k] * x["w"] / 100 if x.get(k) is not None and x.get("w") else None
 
 RAMEN = re.compile(r"라면|면|누들|우동|짬뽕|짜장|국수|탕면|볶음면")
-NOT_RAMEN = re.compile(r"곤약|두부|샐러드|소스|스프만")
+NOT_RAMEN = re.compile(r"곤약|두부|샐러드|소스|스프만|사리")   # 사리: 수프 없는 면만 들어 있어 칼로리가 낮게 나옴
 U = lambda x: x["u"].replace("100", "")   # g 또는 ml
 
 # (주소, 제목, 짧은 이름, 설명, 카테고리들, 걸러내기, 정렬 기준(작은 값이 위), 큰 숫자, 개수, 기준 설명)

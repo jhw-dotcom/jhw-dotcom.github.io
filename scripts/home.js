@@ -1,4 +1,4 @@
-const runT = (m) => { m = Math.max(1, Math.round(m)); const h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h}시간 ${r}분` : `${h}시간`) : `${m}분`; };
+const runT = (m) => { m = Math.round(m); if (m < 1) return '1분 미만'; const h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h}시간 ${r}분` : `${h}시간`) : `${m}분`; };
 // 홈 화면: 전체 제품 검색 (검색창을 처음 쓸 때만 search.json을 받아옴)
 {
   const $ = id => document.getElementById(id);

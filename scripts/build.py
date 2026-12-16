@@ -153,10 +153,15 @@ def pick(rows, cat):
                 if kc and old["kcal"] and abs(kc - old["kcal"]) / old["kcal"] < 0.15: old["w"] = w0   # 같은 제품(100g당 열량 비슷)일 때만
             continue
         x = {k: num(r.get(src)) for k, src in NUM.items()}
-        if not x["kcal"] or x["kcal"] < max(mink, 0.1) or x["p"] is None: continue
+        if x["kcal"] is None or x["p"] is None: continue
+        # 진짜 제로 제품: 이름에 제로 + 당류 1g 이하. 알룰로스·에리스리톨은 탄수화물로 잡혀도 칼로리가 거의 0이라
+        # 아래 "칼로리가 너무 낮음"·"성분과 칼로리가 안 맞음" 오류 규칙에서 빼줌 (예: 라라스윗 제로바 0kcal, 코카-콜라 제로)
+        zname = (ZERO.search(name) or (cid in ("drinks", "icecream") and ZERO_DRINK.search(name))) and not NOT_ZERO.search(name)
+        zero = bool(zname) and x["sugar"] is not None and x["sugar"] <= 1
+        if x["kcal"] < max(mink, 0.1) and not zero: continue
         w = weight(r)
         if w and w <= MAXW.get(cid, 600): x["w"] = w
-        if not plausible(x, name): continue
+        if not zero and not plausible(x, name): continue
         # 간식인데 100g당 탄수화물이 8g 미만이면 대부분 입력 오류 (예: 크림치즈약과쿠키 0g, 치즈콘 4g). 음료·저당·저탄수 제품은 예외
         if corner == "snack" and cid != "drinks" and x["carb"] is not None and x["carb"] < 8 \
                 and not LIGHT.search(name) and not has(name, "키토|keto|프로틴|단백질|곤약|두부|견과|아몬드|땅콩|호두|육포|어포|쥐포|저당|로우|슈가|무설탕"): continue
@@ -167,8 +172,8 @@ def pick(rows, cat):
             if x["kcal"] < 200 and not LIGHT.search(name) and not has(name, "젤리|푸딩|양갱|곤약"): continue
         seen[name] = x
         x.update(name=name, maker=re.sub(r"\s*(제?\d*공장|기업도시점|부산센터)$", "", r["제조사명"]), u=r["영양성분함량기준량"])
-        x["p100"] = round(x["p"] / x["kcal"] * 100, 1)
-        if corner == "snack" and (ZERO.search(name) or (cid == "drinks" and ZERO_DRINK.search(name))) and not NOT_ZERO.search(name): x["light"] = 1
+        x["p100"] = round(x["p"] / x["kcal"] * 100, 1) if x["kcal"] else 0
+        if corner == "snack" and (zero or ((ZERO.search(name) or (cid == "drinks" and ZERO_DRINK.search(name))) and not NOT_ZERO.search(name))): x["light"] = 1
         if FAMOUS.search(r["제조사명"]): x["fam"] = 2 if ICONIC.search(name) else 1
         elif corner == "diet" and DIET_BRAND.search(name): x["fam"] = 1   # 다이어트 식품은 제조사(위탁 공장)보다 제품 이름 속 브랜드가 유명
         out.append(x)
@@ -225,7 +230,8 @@ def card(i, x, s, mode, base="kcal"):
             f'<div class="big"><b>{f1(val(x, s, mode))}</b><small>{lab}</small></div></article>')
 
 def run_t(kw, per):
-    m = max(1, round(kw / per))
+    m = round(kw / per)
+    if m < 1: return "1분 미만"
     return f"{m // 60}시간 {m % 60}분" if m >= 60 and m % 60 else (f"{m // 60}시간" if m >= 60 else f"{m}분")
 
 def shell(title, desc, path, body, script="", current=None):
@@ -271,7 +277,7 @@ def cat_page(cat, items, all_cats):
 <p class="lead">{E(desc)} 제품 {len(items):,}개 중 포장 무게가 있는 {nbag:,}개는 한 봉지 기준으로도 볼 수 있어요.{(" " + E(note)) if note else ""}</p></div></section>
 <div class="in wrap">{side_nav(cid)}<div class="content"><div class="tool">
 <div class="seg" role="group" aria-label="기준"><button type="button" data-m="bag" aria-pressed="{str(mode == 'bag').lower()}">한 봉지 기준</button><button type="button" data-m="g100" aria-pressed="{str(mode == 'g100').lower()}">{E(base_u)} 기준</button></div>
-<select id="sort" aria-label="정렬">{opts}</select><input type="search" id="q" placeholder="제품명, 제조사 검색" aria-label="제품명 또는 제조사 검색"></div>
+<select id="sort" aria-label="정렬">{opts}</select>{'<button type="button" id="zero" class="zt" aria-pressed="false">제로·저당만</button>' if corner == "snack" else ""}<input type="search" id="q" placeholder="제품명, 제조사 검색" aria-label="제품명 또는 제조사 검색"></div>
 <div class="meta"><span id="cnt">{len(first):,}개 · 상위 {min(30, len(first))}개 표시</span><span class="lg"><span style="--k:var(--c)">탄수화물</span><span style="--k:var(--p)">단백질</span><span style="--k:var(--f)">지방</span></span></div>
 {cp_box(cid, label)}<div id="list" class="list">{"".join(card(i + 1, x, dsort, mode, base) for i, x in enumerate(first[:30]))}</div>
 <button class="more" id="more"{" hidden" if len(first) <= 30 else ""}>더 보기</button>{cp_box(cid, label)}

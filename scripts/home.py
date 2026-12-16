@@ -56,7 +56,8 @@ def facts(all_items, rice):
     return out
 
 def run_t(kw, per):
-    m = max(1, round(kw / per))
+    m = round(kw / per)
+    if m < 1: return "1분 미만"
     return f"{m // 60}시간 {m % 60}분" if m >= 60 and m % 60 else (f"{m // 60}시간" if m >= 60 else f"{m}분")
 
 def fact_card(x, c, kw, r):
