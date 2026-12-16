@@ -33,6 +33,7 @@ COUPANG_LINKS = {
     "shake": "https://link.coupang.com/a/jcXLJzWLqC",
     "protein-drink": "https://link.coupang.com/a/jcXMqXLZQG",
     "protein-bar": "https://link.coupang.com/a/jcXM3VDZTM",
+    "protein-snack": "https://link.coupang.com/a/jw0rOCuDzE",   # 2026-12-16 추가 (쿠팡 "프로틴칩" 검색)
 } if COUPANG else {}
 
 def cp_box(cid, label):
